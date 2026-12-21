@@ -1,6 +1,7 @@
 name: Publish product site
 
-# The site is served from Cloudflare Workers at harbor.stillmatrix.com.
+# The site is served from Cloudflare Workers at harbor.stillmatrix.dev;
+# the old harbor.stillmatrix.com host redirects there (worker/site.js).
 # GitHub Pages only serves redirect pages so old github.io links keep working.
 
 on:
@@ -9,6 +10,7 @@ on:
     paths:
       - 'site/**'
       - 'wrangler.jsonc'
+      - 'worker/**'
       - '.github/pages-redirect/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
@@ -40,7 +42,7 @@ jobs:
     runs-on: ubuntu-24.04
     environment:
       name: cloudflare
-      url: https://harbor.stillmatrix.com/
+      url: https://harbor.stillmatrix.dev/
     steps:
       - uses: actions/checkout@v4
         with:

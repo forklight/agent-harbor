@@ -13,7 +13,7 @@
 ## 2. 在目标机安装
 
 ```sh
-git clone https://github.com/Zephyr596/agent-harbor.git
+git clone https://github.com/forklight/agent-harbor.git
 cd agent-harbor
 ./harbor doctor --static
 sudo -v

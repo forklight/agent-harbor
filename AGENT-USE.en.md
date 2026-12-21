@@ -1,6 +1,6 @@
 # Let an agent help with installation
 
-> Translated from [AGENT-USE.md](AGENT-USE.md) (source SHA-256 `56c3035e6a82d474`). The Chinese version is authoritative; if they differ, follow it.
+> Translated from [AGENT-USE.md](AGENT-USE.md) (source SHA-256 `067eb2bee19bfb94`). The Chinese version is authoritative; if they differ, follow it.
 
 This is the operating entry point for people deploying Agent Harbor; it does not replace the repository's maintenance rules. Read the [support scope](docs/PRODUCT.en.md), [installation](docs/INSTALL.md) (Chinese) and [security notes](docs/SECURITY.en.md) first.
 
@@ -8,7 +8,7 @@ This is the operating entry point for people deploying Agent Harbor; it does not
 
 **Local install (Mac or Windows)**
 
-> Follow AGENT-USE.md in https://github.com/Zephyr596/agent-harbor to install it on this machine. Start with the read-only preflight from trusted source. If I have no offline bundle path, use the recommended folder and download size from the preflight and ask me whether to start, letting me change the folder. After I confirm, fetch and verify the files and guide me to the launcher. Tell me only the current step and the next one. Ask separately before downloading, creating or waking the dedicated environment, deploying, and running public network probes. I will enter keys and sign in myself in the window. Use the dedicated local environment and the independent egress.
+> Follow AGENT-USE.md in https://github.com/forklight/agent-harbor to install it on this machine. Start with the read-only preflight from trusted source. If I have no offline bundle path, use the recommended folder and download size from the preflight and ask me whether to start, letting me change the folder. After I confirm, fetch and verify the files and guide me to the launcher. Tell me only the current step and the next one. Ask separately before downloading, creating or waking the dedicated environment, deploying, and running public network probes. I will enter keys and sign in myself in the window. Use the dedicated local environment and the independent egress.
 
 **Dedicated Ubuntu host**
 

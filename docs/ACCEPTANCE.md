@@ -16,7 +16,7 @@
 | --- | --- |
 | 独立出口 | 一个 Shadowsocks-2022 服务端：IPv4、TCP 端口（不能为 53）、`2022-blake3-aes-128-gcm` 的 16 字节 Base64 密钥；记下它的公网出口 IPv4 用于核对。服务端模板见 [server/](../server/sing-box.shadowsocks.example.json) |
 | 测试账号 | 一个可接收验证邮件的测试邮箱，以及可选的 Claude 测试账号 |
-| 源码 | 发布页的源码包（核对 `.sha256`）或全新 `git clone https://github.com/Zephyr596/agent-harbor.git` |
+| 源码 | 发布页的源码包（核对 `.sha256`）或全新 `git clone https://github.com/forklight/agent-harbor.git` |
 | 空间 | Mac ≥ 18 GiB、Windows ≥ 20 GiB、Ubuntu ≥ 12 GiB 可用磁盘 |
 
 **源码自检**（每台设备先做一次，不联网、不改系统）：

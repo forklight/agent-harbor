@@ -12,7 +12,7 @@ No accounts, subscriptions or proxy service are provided.
 
 **What it is not:** a sandbox for running untrusted or malicious code. Agent Harbor is a separate working desktop. It keeps an agent's accounts and sign-ins away from yours, keeps the desktop alive between visits, and lets you step in for logins, email codes and 2FA. Chrome runs with `--no-sandbox`; see [Security](docs/SECURITY.en.md).
 
-[Website](https://harbor.stillmatrix.com/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.en.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.en.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.en.md)
+[Website](https://harbor.stillmatrix.dev/) · [中文](README.zh-CN.md) · [Product definition](docs/PRODUCT.en.md) · [Acceptance guide](docs/ACCEPTANCE.md) · [Installation](docs/INSTALL.md) · [Agent-assisted install](AGENT-USE.en.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Security](docs/SECURITY.en.md)
 
 The product definition, architecture rules, roadmap, security notes, agent instructions, resource baseline and the Mac and Windows guides are in English. Other documents, such as the Ubuntu install guide and troubleshooting, are in Chinese for now.
 
@@ -34,7 +34,7 @@ For a first local try you can [let an agent help](AGENT-USE.en.md). It starts wi
 2. On the host, as its administrator:
 
    ```sh
-   git clone https://github.com/Zephyr596/agent-harbor.git
+   git clone https://github.com/forklight/agent-harbor.git
    cd agent-harbor
    ./harbor doctor --static
    sudo -v
@@ -118,7 +118,7 @@ Validated on the source machine: the new version starts, the existing account st
 Target: Ubuntu 24.04 / x86_64, with a Mac as a validated client. Needs Docker Compose and Python 3; your own compatible proxy server only for `shadowsocks` egress; Tailscale if you use Serve.
 
 ```bash
-git clone https://github.com/Zephyr596/agent-harbor.git
+git clone https://github.com/forklight/agent-harbor.git
 cd agent-harbor
 python3 tools/verify.py --static
 cp .env.example .env
@@ -140,7 +140,7 @@ Defaults are `SANDBOX_TZ=Etc/UTC` and `DNS_UPSTREAM_IP=1.1.1.1`. With `shadowsoc
 - `server/`, `examples/`: server protocol reference and optional presets.
 - `validation/`, `CURRENT-ENVIRONMENT.md`: what was actually validated and the original instance's versions.
 - `docs/`: reproduction steps, related projects and roadmap.
-- `site/`: the static project website (English at `/`, Chinese at `/zh/`), deployed to Cloudflare Workers at https://harbor.stillmatrix.com/ by `.github/workflows/pages.yml` on every change to `main` (config in `wrangler.jsonc`). GitHub Pages only redirects old github.io links.
+- `site/`: the static project website (English at `/`, Chinese at `/zh/`), deployed to Cloudflare Workers at https://harbor.stillmatrix.dev/ by `.github/workflows/pages.yml` on every change to `main` (config in `wrangler.jsonc`). GitHub Pages only redirects old github.io links.
 
 The repository contains no real proxy keys, browser cookies, Claude sign-in state, SSH private keys or Tailscale node identity. Never upload a runtime `.env`, `config/sing-box.json` or `webtop-data/`.
 

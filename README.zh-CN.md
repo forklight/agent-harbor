@@ -10,7 +10,7 @@
 
 不提供账号、订阅或代理服务。
 
-[项目主页](https://harbor.stillmatrix.com/zh/) · [产品定义](docs/PRODUCT.md) · [验收指南](docs/ACCEPTANCE.md) · [English](README.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
+[项目主页](https://harbor.stillmatrix.dev/zh/) · [产品定义](docs/PRODUCT.md) · [验收指南](docs/ACCEPTANCE.md) · [English](README.md) · [安装指南](docs/INSTALL.md) · [让 Agent 协助安装](AGENT-USE.md) · [常见问题](docs/TROUBLESHOOTING.md) · [安全边界](docs/SECURITY.md)
 
 ## 首次使用
 
@@ -111,7 +111,7 @@ sudo docker exec -u abc -i sandbox-webtop /bin/bash -s < tools/install-secret-se
 目标平台：Ubuntu 24.04 / x86_64；Mac 为已验证的操作端。需要 Docker Compose、Python 3；`shadowsocks` 出口另需自己的兼容代理服务器。使用 Serve 时另需 Tailscale。
 
 ```bash
-git clone https://github.com/Zephyr596/agent-harbor.git
+git clone https://github.com/forklight/agent-harbor.git
 cd agent-harbor
 python3 tools/verify.py --static
 cp .env.example .env
@@ -133,7 +133,7 @@ sudo docker compose config --quiet
 - `server/`、`examples/`：服务端协议参考及可选预设。
 - `validation/`、`CURRENT-ENVIRONMENT.md`：实际验证范围与最初实例的版本记录。
 - `docs/`：复刻步骤、相关项目和逐步工具化路线图。
-- `site/`：项目主页静态页面（英文在 `/`，中文在 `/zh/`），`main` 上有变更时由 `.github/workflows/pages.yml` 部署到 Cloudflare Workers（https://harbor.stillmatrix.com/，配置见 `wrangler.jsonc`）。GitHub Pages 只负责把旧的 github.io 链接跳转过去。
+- `site/`：项目主页静态页面（英文在 `/`，中文在 `/zh/`），`main` 上有变更时由 `.github/workflows/pages.yml` 部署到 Cloudflare Workers（https://harbor.stillmatrix.dev/，配置见 `wrangler.jsonc`）。GitHub Pages 只负责把旧的 github.io 链接跳转过去。
 
 仓库不包含真实代理密钥、浏览器 Cookie、Claude 登录态、SSH 私钥或 Tailscale 节点身份。不要上传运行后的 `.env`、`config/sing-box.json` 或 `webtop-data/`。
 

@@ -8,11 +8,11 @@
   <meta property="og:title" content="Agent Harbor">
   <meta property="og:description" content="An isolated, persistent desktop for AI agents on your own machine, in your browser. Fail-closed egress. MIT.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="https://harbor.stillmatrix.com/assets/demo-poster.jpg">
-  <link rel="canonical" href="https://harbor.stillmatrix.com/">
-  <link rel="alternate" hreflang="en" href="https://harbor.stillmatrix.com/">
-  <link rel="alternate" hreflang="zh-CN" href="https://harbor.stillmatrix.com/zh/">
-  <link rel="alternate" hreflang="x-default" href="https://harbor.stillmatrix.com/">
+  <meta property="og:image" content="https://harbor.stillmatrix.dev/assets/demo-poster.jpg">
+  <link rel="canonical" href="https://harbor.stillmatrix.dev/">
+  <link rel="alternate" hreflang="en" href="https://harbor.stillmatrix.dev/">
+  <link rel="alternate" hreflang="zh-CN" href="https://harbor.stillmatrix.dev/zh/">
+  <link rel="alternate" hreflang="x-default" href="https://harbor.stillmatrix.dev/">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#f2662b">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
@@ -38,7 +38,7 @@
     <div class="top-end">
       <a class="tone-focus lang-switch" href="zh/" hreflang="zh-CN" lang="zh-CN">中文</a>
       <button class="tone-btn tone-focus theme-toggle" type="button" data-variant="ghost" data-size="sm" aria-pressed="false" hidden>Dark mode</button>
-      <a class="tone-btn tone-focus gh-link" data-variant="secondary" data-size="sm" href="https://github.com/Zephyr596/agent-harbor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
+      <a class="tone-btn tone-focus gh-link" data-variant="secondary" data-size="sm" href="https://github.com/forklight/agent-harbor"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
       <a class="tone-btn tone-focus top-cta" data-variant="primary" data-size="sm" href="#install">Get started</a>
     </div>
   </div>
@@ -156,11 +156,11 @@
         <p class="sub">The docs are written for agents with no prior context. Paste the prompt into Claude Code, Codex or a similar agent. It runs a read-only preflight first, then asks before every download or change.</p>
         <div class="prompt-tools">
           <button class="tone-btn tone-focus" data-variant="primary" type="button" data-copy="#agent-prompt" aria-label="Copy agent install prompt" hidden>Copy the prompt</button>
-          <a class="tone-focus more" style="margin:0" href="https://github.com/Zephyr596/agent-harbor/blob/main/AGENT-USE.en.md">Agent instructions →</a>
+          <a class="tone-focus more" style="margin:0" href="https://github.com/forklight/agent-harbor/blob/main/AGENT-USE.en.md">Agent instructions →</a>
         </div>
         <details class="tone-accordion-item detail-block prompt-box">
           <summary class="tone-accordion-trigger tone-focus">Preview the prompt</summary>
-          <div class="tone-accordion-panel"><pre id="agent-prompt">Follow AGENT-USE.md in https://github.com/Zephyr596/agent-harbor to install it on this machine. Start with the read-only preflight from trusted source. If I have no offline bundle path, use the recommended folder and download size from the preflight and ask me whether to start, letting me change the folder. After I confirm, fetch and verify the files and guide me to the launcher. Tell me only the current step and the next one. Ask separately before downloading, creating or waking the dedicated environment, deploying, and running public network probes. I will enter keys and sign in myself in the window. Use the dedicated local environment and the independent egress.</pre></div>
+          <div class="tone-accordion-panel"><pre id="agent-prompt">Follow AGENT-USE.md in https://github.com/forklight/agent-harbor to install it on this machine. Start with the read-only preflight from trusted source. If I have no offline bundle path, use the recommended folder and download size from the preflight and ask me whether to start, letting me change the folder. After I confirm, fetch and verify the files and guide me to the launcher. Tell me only the current step and the next one. Ask separately before downloading, creating or waking the dedicated environment, deploying, and running public network probes. I will enter keys and sign in myself in the window. Use the dedicated local environment and the independent egress.</pre></div>
         </details>
       </div>
       <div class="panel" aria-hidden="true">
@@ -261,7 +261,7 @@
           <ol class="qs-steps">
             <li>Get the source.
               <div class="tone-code-block copy-block">
-                <code id="qs-mac-clone">git clone https://github.com/Zephyr596/agent-harbor.git</code>
+                <code id="qs-mac-clone">git clone https://github.com/forklight/agent-harbor.git</code>
                 <button class="tone-btn tone-focus" data-variant="secondary" data-size="sm" type="button" data-copy="#qs-mac-clone" aria-label="Copy git command" hidden>Copy</button>
               </div>
             </li>
@@ -270,7 +270,7 @@
             <li>Choose <b>Create workspace</b>. In the native dialog, keep <b>Direct</b> egress, or pick Shadowsocks-2022 and enter your proxy address, port and key. Then choose <b>Create and open</b>. The guest gets 3 CPUs and 4 GiB of RAM.</li>
             <li>The desktop opens in your browser. Open Chrome from the Harbor sidebar to sign in. Later, choose <b>Open browser desktop</b> to return.</li>
           </ol>
-          <p class="note">If the browser shows a certificate warning, close the tab instead of clicking through. The <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/NATIVE-ARM64.en.md">full Mac guide</a> covers the unsigned DMG build, stopping and egress changes.</p>
+          <p class="note">If the browser shows a certificate warning, close the tab instead of clicking through. The <a href="https://github.com/forklight/agent-harbor/blob/main/docs/NATIVE-ARM64.en.md">full Mac guide</a> covers the unsigned DMG build, stopping and egress changes.</p>
         </div>
 
         <div class="tone-tabs-panel qs-panel" id="qs-windows-panel" role="tabpanel" aria-labelledby="qs-windows" tabindex="0">
@@ -290,7 +290,7 @@
             <li>Choose <b>New connected workspace</b>, keep <b>Direct</b> egress or enter your Shadowsocks-2022 proxy, tick <b>Allow wake this time</b>, then <b>Confirm network check and start</b>.</li>
             <li>Click <b>Open desktop</b>. When done, use <b>Stop and keep</b>.</li>
           </ol>
-          <p class="note">The network check queries your public IP from the desktop. With a proxy it also confirms a direct connection is blocked; with direct egress it confirms private networks are unreachable. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/WINDOWS.en.md">Full Windows guide</a>.</p>
+          <p class="note">The network check queries your public IP from the desktop. With a proxy it also confirms a direct connection is blocked; with direct egress it confirms private networks are unreachable. <a href="https://github.com/forklight/agent-harbor/blob/main/docs/WINDOWS.en.md">Full Windows guide</a>.</p>
         </div>
 
         <div class="tone-tabs-panel qs-panel" id="qs-ubuntu-panel" role="tabpanel" aria-labelledby="qs-ubuntu" tabindex="0">
@@ -300,7 +300,7 @@
           <ol class="qs-steps">
             <li>Install as the host administrator. The installer asks for the egress mode (direct by default), DNS and timezone; with a proxy it also asks for the address and key, which is not echoed.
               <div class="tone-code-block copy-block">
-                <pre id="qs-ubuntu-install">git clone https://github.com/Zephyr596/agent-harbor.git
+                <pre id="qs-ubuntu-install">git clone https://github.com/forklight/agent-harbor.git
 cd agent-harbor
 ./harbor doctor --static
 sudo -v
@@ -313,17 +313,17 @@ sudo -v
             <li>The desktop listens only on <code>127.0.0.1:3001</code>. Reach it through an SSH tunnel (<code>ssh -N -L 127.0.0.1:3001:127.0.0.1:3001 you@host</code>, then <code>https://localhost:3001/</code>) or a private Tailscale Serve route. Never publish the port or use Funnel.</li>
             <li>Open Chrome from the Harbor sidebar and sign in yourself.</li>
           </ol>
-          <p class="note">Registries unreachable? There is an offline image install. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/INSTALL.md">Full Ubuntu guide</a> (Chinese).</p>
+          <p class="note">Registries unreachable? There is an offline image install. <a href="https://github.com/forklight/agent-harbor/blob/main/docs/INSTALL.md">Full Ubuntu guide</a> (Chinese).</p>
         </div>
       </div>
 
       <details class="tone-accordion-item detail-block">
         <summary class="tone-accordion-trigger tone-focus">Resource use</summary>
         <div class="tone-accordion-panel">
-          <p>Early measurements: the three containers use about 360 MiB with the desktop idle on Ubuntu. Inside the Apple Silicon guest, about 1.1 GiB is in use with a video connection and both Chrome and Claude windows open, excluding VM overhead. These are short samples, not a budget. <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.en.md">Method and raw numbers</a>.</p>
+          <p>Early measurements: the three containers use about 360 MiB with the desktop idle on Ubuntu. Inside the Apple Silicon guest, about 1.1 GiB is in use with a video connection and both Chrome and Claude windows open, excluding VM overhead. These are short samples, not a budget. <a href="https://github.com/forklight/agent-harbor/blob/main/validation/RESOURCES.en.md">Method and raw numbers</a>.</p>
         </div>
       </details>
-      <p class="note">Prefer to delegate? <a href="#agent">Let an agent install it</a>. Per-platform validation status is in the <a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">acceptance guide</a> (Chinese).</p>
+      <p class="note">Prefer to delegate? <a href="#agent">Let an agent install it</a>. Per-platform validation status is in the <a href="https://github.com/forklight/agent-harbor/blob/main/docs/ACCEPTANCE.md">acceptance guide</a> (Chinese).</p>
     </div>
   </div>
 </section>
@@ -382,7 +382,7 @@ sudo -v
               <tr><th scope="row">GUI and sign-in</th><td>Through a remote viewer</td><td>Usually terminal only</td><td>Host browser</td><td>Full</td><td class="us">Full desktop with its own Chrome</td></tr>
               <tr><th scope="row">Reach into your LAN</th><td>No</td><td>Usually yes</td><td>Yes</td><td>Depends on setup</td><td class="us">Rejected by the firewall</td></tr>
               <tr><th scope="row">If a proxy drops</th><td>Up to the provider</td><td>Usually falls back to direct</td><td>Often falls back to direct</td><td>Depends on setup</td><td class="us">Blocked (proxy mode)</td></tr>
-              <tr><th scope="row">Cost</th><td>Monthly fee</td><td>Low</td><td>Low</td><td>Higher</td><td class="us">Low; <a href="https://github.com/Zephyr596/agent-harbor/blob/main/validation/RESOURCES.en.md">early measurements</a></td></tr>
+              <tr><th scope="row">Cost</th><td>Monthly fee</td><td>Low</td><td>Low</td><td>Higher</td><td class="us">Low; <a href="https://github.com/forklight/agent-harbor/blob/main/validation/RESOURCES.en.md">early measurements</a></td></tr>
             </tbody>
           </table>
         </div>
@@ -431,14 +431,14 @@ sudo -v
       <p class="sub">Core docs are in English. Guides marked (Chinese) are not translated yet.</p>
     </div>
     <ul class="doclist">
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/PRODUCT.en.md">Product definition</a> Who it is for and what it does not do</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ARCHITECTURE.en.md">Architecture rules</a> Constraints every change must meet</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ROADMAP.en.md">Roadmap</a> What comes next and in what order</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/SECURITY.en.md">Security boundaries</a> Access and credentials</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/AGENT-USE.en.md">Agent instructions</a> How agents operate it safely</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/ACCEPTANCE.md">Acceptance guide</a> Per-platform validation checklist (Chinese)</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a> Interruptions, diagnostics and recovery (Chinese)</li>
-      <li><a href="https://github.com/Zephyr596/agent-harbor/issues">Issues</a> Bug reports and feedback</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/PRODUCT.en.md">Product definition</a> Who it is for and what it does not do</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ARCHITECTURE.en.md">Architecture rules</a> Constraints every change must meet</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ROADMAP.en.md">Roadmap</a> What comes next and in what order</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/SECURITY.en.md">Security boundaries</a> Access and credentials</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/AGENT-USE.en.md">Agent instructions</a> How agents operate it safely</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ACCEPTANCE.md">Acceptance guide</a> Per-platform validation checklist (Chinese)</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a> Interruptions, diagnostics and recovery (Chinese)</li>
+      <li><a href="https://github.com/forklight/agent-harbor/issues">Issues</a> Bug reports and feedback</li>
     </ul>
   </div>
 </section>
@@ -449,7 +449,7 @@ sudo -v
     <h2 class="big" id="closing-title">Open your first workspace</h2>
     <p class="actions">
       <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Get started</a>
-      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="https://github.com/Zephyr596/agent-harbor">View on GitHub</a>
+      <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="https://github.com/forklight/agent-harbor">View on GitHub</a>
     </p>
   </div>
 </section>
@@ -460,9 +460,9 @@ sudo -v
   <div class="wrap">
     <div class="foot-in">
       <a class="brand tone-focus" href="#main"><svg width="22" height="22" viewBox="0 0 64 64" aria-hidden="true"><rect class="logo-ink" x="13" y="8" width="9" height="40" rx="2"/><rect class="logo-ink" x="42" y="8" width="9" height="40" rx="2"/><rect class="logo-brand" x="22" y="24" width="20" height="7"/><path class="logo-wave" d="M8 56q6-5 12 0t12 0t12 0t12 0" fill="none" stroke-width="4" stroke-linecap="round"/></svg>Agent Harbor</a>
-      <a class="tone-focus" href="https://github.com/Zephyr596/agent-harbor">Source on GitHub</a>
+      <a class="tone-focus" href="https://github.com/forklight/agent-harbor">Source on GitHub</a>
     </div>
-    <p>Original code and docs are <a href="https://github.com/Zephyr596/agent-harbor/blob/main/LICENSE">MIT</a> licensed; third-party components keep their own licenses, see <a href="https://github.com/Zephyr596/agent-harbor/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>. Built on LinuxServer Webtop, Selkies, PRoot Apps and sing-box. Claude is a trademark of Anthropic; this project is not affiliated with Anthropic.</p>
+    <p>Original code and docs are <a href="https://github.com/forklight/agent-harbor/blob/main/LICENSE">MIT</a> licensed; third-party components keep their own licenses, see <a href="https://github.com/forklight/agent-harbor/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>. Built on LinuxServer Webtop, Selkies, PRoot Apps and sing-box. Claude is a trademark of Anthropic; this project is not affiliated with Anthropic.</p>
   </div>
 </footer>
 
