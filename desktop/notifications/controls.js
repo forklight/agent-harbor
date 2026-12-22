@@ -18,7 +18,11 @@
       #harbor-controls .harbor-toggle{display:flex;align-items:center;gap:8px;width:100%;text-align:left}
       #harbor-controls .harbor-mark{color:#7de0c4;font-weight:800}#harbor-controls .harbor-chevron{margin-left:auto}
       #harbor-controls .harbor-body{padding:10px;min-width:0}
-      #harbor-controls .harbor-caption{opacity:.75;font-size:12px;margin:0 0 10px}
+      #harbor-controls .harbor-app h3{font-size:14px}
+      #harbor-controls .harbor-product{padding-top:8px}
+      #harbor-controls .harbor-product + .harbor-product{border-top:1px solid color-mix(in srgb,currentColor 17%,transparent);margin-top:10px}
+      #harbor-controls .harbor-product h4{margin:0 0 2px;font-size:12px}
+      #harbor-controls .harbor-available{color:#8ae5cd;margin:0 0 8px;font-size:12px}
       #harbor-controls .harbor-app{border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:8px;padding:9px;margin-bottom:10px}
       #harbor-controls h3{font-size:13px;margin:0 0 3px}#harbor-controls .harbor-status{font-size:12px;opacity:.8;margin-bottom:10px;overflow-wrap:anywhere}
       #harbor-controls .harbor-row{display:flex;gap:8px;flex-wrap:wrap}
@@ -33,19 +37,23 @@
     </style>
     <button type="button" class="harbor-toggle sidebar-section-header" aria-expanded="false" aria-controls="harbor-body"><span class="harbor-mark" aria-hidden="true">◈</span><strong>Harbor actions</strong><span class="harbor-chevron" aria-hidden="true">+</span></button>
     <div class="harbor-body" id="harbor-body">
-      <p class="harbor-caption">Your remote workbench · common actions in one place</p>
-      <div class="harbor-app"><h3>Claude Desktop</h3><div class="harbor-status" data-status="claude">Connecting to desktop…</div><div class="harbor-row">
+      <div class="harbor-app"><h3>Claude</h3>
+      <div class="harbor-product"><h4>Desktop</h4><div class="harbor-status" data-status="claude">Connecting to desktop…</div>
+      <div class="harbor-available" data-desktop-update hidden></div><div class="harbor-row">
         <button type="button" class="harbor-action harbor-primary" data-action="open-claude" disabled>Open Claude</button>
         <button type="button" class="harbor-action" data-action="install-claude" hidden>Install Claude</button>
+        <button type="button" class="harbor-action" data-action="check-claude-update" disabled>Check for Claude Desktop updates</button>
         <button type="button" class="harbor-action" data-action="update-claude" disabled>Update Claude Desktop</button>
+        <button type="button" class="harbor-action" data-action="pause-claude-download" hidden>Pause download</button>
         <button type="button" class="harbor-action" data-action="setup-keyring" hidden>Set up keyring</button>
       </div></div>
+      <div class="harbor-product" data-claude-code hidden><h4>Code CLI</h4><div class="harbor-status" data-status="claude-code"></div><div class="harbor-row">
+        <button type="button" class="harbor-action" data-action="update-claude-code" disabled>Update Claude Code</button>
+      </div></div>
+      </div>
       <div class="harbor-app"><h3>Chrome</h3><div class="harbor-status" data-status="chrome">Checking install…</div><div class="harbor-row">
         <button type="button" class="harbor-action harbor-primary" data-action="open-browser" disabled>Open Chrome</button>
         <button type="button" class="harbor-action" data-action="install-chrome" hidden>Install Chrome</button>
-      </div></div>
-      <div class="harbor-app" data-claude-code hidden><h3>Claude Code CLI</h3><div class="harbor-status" data-status="claude-code"></div><div class="harbor-row">
-        <button type="button" class="harbor-action" data-action="update-claude-code" disabled>Update Claude Code</button>
       </div></div>
       <div class="harbor-row"><button type="button" class="harbor-action" data-action="open-terminal" disabled>Terminal</button><button type="button" class="harbor-action" data-action="workspace-browser" disabled>Workspace 1</button><button type="button" class="harbor-action" data-action="workspace-claude" disabled>Workspace 2</button></div>
       <p class="harbor-note" data-target></p>
@@ -56,7 +64,7 @@
       <div class="harbor-confirm" hidden><p></p><div class="harbor-row"><button type="button" class="harbor-action harbor-primary" data-confirm>Confirm</button><button type="button" class="harbor-action" data-cancel>Cancel</button></div></div>
       <p class="harbor-message" role="status" aria-live="polite">Connecting…</p>
       <details><summary>Activity log</summary><pre data-log></pre></details>
-      <details><summary>First time here</summary><p>Install Chrome first, then optionally Claude. Installs can take a few minutes; refresh the page to keep watching progress.</p><p>When Claude first signs in, set a non-empty keyring password on the remote desktop. Projects live in /config/projects and can be uploaded with the Selkies file manager.</p><p>Opening an app switches to its existing window. Quit Claude normally from its menu before updating; updates do not end running tasks.</p><p>Keyboard fallback: press Control+Return, release, then d opens the menu; 1 / 2 switch workspaces.</p></details>
+      <details><summary>First time here</summary><p>Install Chrome first, then optionally Claude. Installs can take a few minutes; refresh the page to keep watching progress.</p><p>When Claude first signs in, set a non-empty keyring password on the remote desktop. Projects live in /config/projects and can be uploaded with the Selkies file manager.</p><p>Opening an app switches to its existing window. Save your work before updating Claude Desktop.</p><p>Keyboard fallback: press Control+Return, release, then d opens the menu; 1 / 2 switch workspaces.</p></details>
     </div>`;
   const $ = selector => root.querySelector(selector);
   const toggle = $('.harbor-toggle'), body = $('#harbor-body');
@@ -134,17 +142,35 @@
     $('[data-status="claude-code"]').textContent = codeVersion ? `Installed · ${codeVersion}` : '';
     $('[data-action="update-claude-code"]').disabled = busy || !state.desktop_ready || !codeVersion;
     const update = $('[data-action="update-claude"]');
+    const check = $('[data-action="check-claude-update"]');
+    check.hidden = state.native || !claude.installed;
+    check.disabled = busy || !state.desktop_ready || claude.recovery;
     update.hidden = state.native || !claude.installed;
-    update.disabled = busy || !state.desktop_ready || claude.running || claude.recovery || !state.target_version || claude.version === state.target_version;
-    const atTarget = state.target_version && claude.version === state.target_version;
-    update.title = atTarget ? 'Already at the configured version' : claude.running ? 'Quit Claude Desktop normally first' : 'Update to the version verified in the repository';
+    const available = !!state.target_version && claude.version !== state.target_version;
+    const transfer = state.claude_update;
+    const review = transfer?.state === 'review';
+    const installing = state.busy && state.job?.action === 'update-claude';
+    const pause = $('[data-action="pause-claude-download"]');
+    pause.hidden = check.hidden || !state.claude_download_pausable;
+    pause.disabled = sending || !state.claude_download_pausable;
+    update.hidden = check.hidden || !available || review;
+    update.disabled = check.disabled || !available || review;
+    update.textContent = transfer?.state === 'partial' ? 'Resume Claude Desktop update'
+      : claude.running ? 'Quit & update Claude Desktop' : 'Update Claude Desktop';
+    update.classList.toggle('harbor-primary', available);
+    const desktopUpdate = $('[data-desktop-update]');
+    desktopUpdate.hidden = check.hidden || !available;
+    const progress = transfer ? `${(transfer.received / 1048576).toFixed(1)} / ${(transfer.size / 1048576).toFixed(1)} MiB` : '';
+    desktopUpdate.textContent = review ? `Downloaded · ${state.target_version} · administrator review required`
+      : transfer?.state === 'downloaded' ? `Downloaded · ${state.target_version}`
+      : installing ? `Downloading · ${progress}`
+      : transfer?.state === 'partial' ? `Partial download saved · ${progress}`
+      : available ? `Desktop update available · ${state.target_version}` : '';
     const keyring = $('[data-action="setup-keyring"]');
     keyring.hidden = state.native || !claude.installed || state.keyring;
     keyring.disabled = busy || claude.running || claude.recovery || !state.desktop_ready;
     $('[data-target]').textContent = state.native ? 'Native apps are managed by the guest launcher. Do not type the keyring password into a web page.'
-      : atTarget ? `Claude Desktop is at the configured version ${state.target_version}.`
-      : claude.running ? 'Quit Claude Desktop normally before updating.'
-      : `Claude Desktop update target: ${state.target_version || 'not configured'} (verified in the repository)`;
+      : '';
     $('[data-log]').textContent = state.log || 'No activity yet.';
     const submitted = state.native && state.job?.state === 'succeeded'
       && ['open-browser', 'open-claude', 'connect-links', 'disconnect-links'].includes(state.job.action);
@@ -187,7 +213,7 @@
     if (action.startsWith('install-') || action.startsWith('update-') || action === 'setup-keyring') {
       pending = action; confirmation.hidden = false;
       confirmation.querySelector('p').textContent = action === 'update-claude'
-        ? `Update to ${state.target_version}: verifies the official installer, backs up the app layer and personal state, then updates in place. The backup contains sign-in credentials and stays on this desktop only. Needs enough disk space; quit Claude first.`
+        ? `Update to ${state.target_version}: verifies the official installer, asks Claude Desktop to quit if it is open, backs up app and sign-in data, then installs. Save your work before confirming.`
         : action === 'update-claude-code' ? 'Runs the official claude update through the existing proxy, checking and installing updates from the Claude Code release channel.'
         : action === 'setup-keyring' ? 'Installs pinned keyring components inside the existing Claude app layer. Quit Claude first; the host is not changed.'
         : `Downloads the ${action === 'install-chrome' ? 'Chrome' : 'Claude and keyring components'} pinned in the repository and installs through the current proxy. Existing app folders are not overwritten.`;

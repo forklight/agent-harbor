@@ -1,10 +1,14 @@
 # Claude Desktop 原地升级
 
-日常使用可通过 **Harbor → Update Claude Desktop** 安装 `claude-update.lock.json` 锁定的版本。面板会校验安装包、检查依赖、创建私密备份，再原地安装。遇到维护脚本或依赖变化会停止。面板接入、进度和恢复说明见 [常用操作面板](DESKTOP-CONTROLS.md)。以下步骤可用于审核新版本或手动维护。
+在 amd64 PRoot 桌面，先点 **Check for Claude Desktop updates**。面板通过现有工作区代理请求 Anthropic 的 HTTPS stable 软件包索引，记录新版的版本、大小和 SHA-256。发现新版后，先保存工作，再点 **Quit & update Claude Desktop**。面板先校验安装包和依赖，再请求 Claude 正常退出，随后备份并原地安装。若应用没有退出，升级会停止。手动调用更新脚本且不传参数时仍使用仓库锁定的版本。面板接入、进度和恢复说明见 [常用操作面板](DESKTOP-CONTROLS.md)。
 
 维护已有沙盒时，优先更新现有 Debian PRoot 内的官方 `claude-desktop` 包。不要直接运行 `proot-apps update claude`：上游流程会先删除应用 rootfs，再下载新层，可能丢失后装的 Secret Service、开发工具入口和 `xdg-open` 修补。固定安装器的 `--replace` 也不是查找新版；它仍安装 `apps.lock.json` 中指定的层。
 
 ## 维护步骤
+
+面板会显示部分下载、已下载和等待管理员审核。下载时可以点 **Pause download**；暂停或中断后，点 **Resume Claude Desktop update**，会尝试从已保存的位置续传，且仍校验完整安装包的大小和 SHA-256。审核受阻时，面板会隐藏安装入口，避免重复点击。
+
+如果代理下载太慢，管理员可先在面板检查新版并等待当前下载结束，再在部署宿主机明确执行 `python3 tools/update-claude.py --stage-on-host /path/to/webtop-data`。此命令使用宿主机的网络设置，校验完整包并写入专用缓存，不会安装软件或修改工作区代理。随后刷新面板即可看到已下载状态。维护脚本复核通过后，可运行更新器的 `--preflight` 重新校验已检查的版本；命令会在工作区内执行安装前检查，不退出或安装 Claude。
 
 1. 从 [Anthropic stable amd64 Packages](https://downloads.claude.ai/claude-desktop/apt/stable/dists/stable/main/binary-amd64/Packages) 选择明确版本，记录 `Filename`、`Size` 和 `SHA256`。可经沙盒既有代理下载对应 `.deb`，也可在管理端下载后经 SSH 传入。将与版本锁一致的安装包预传为 `/config/.cache/sandbox-claude-update/<SHA256>.deb`，面板便会使用它。安装前会在沙盒内重新核对大小和 SHA-256。
 2. 在普通 Webtop 用户的桌面终端，用现有 PRoot 执行 `apt-get -s --no-install-recommends install /config/…/claude-desktop.deb`，检查依赖计划。比较新包的维护脚本与已装版本；出现意外系统更改时先检查原因。
@@ -27,6 +31,8 @@
 6. 在桌面会话中运行 `sandbox-claude-desktop`，确认界面、登录状态和版本。额外验收授权跳转与通知时，不自动授权连接器、不发送真实模型任务。失败则关闭新进程，恢复先前备份的 rootfs 和个人状态，再用原启动器打开。
 
 ## 版本记录
+
+- `18.19841.1 → 19.39161.7`（amd64）：核对 `postinst` 和 `postrm` 后，在禁网容器的 PRoot 副本中完成原地安装，`dpkg --audit` 无输出。更新器只接受这个安装包摘要及两份脚本各自准确的前后摘要。隔离验证未登录或启动图形应用。
 
 2026-12-04 将面板目标设为 **18.19841.1 / amd64**。已核对 Anthropic 软件源签名、安装包大小和 SHA-256。在源机的 **6.28899.2** 应用层上，维护脚本一致，`dpkg --audit` 无输出，模拟安装只升级 Claude Desktop。实际安装和登录仍待验证。
 

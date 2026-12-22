@@ -157,7 +157,7 @@ class ApplicationCommands(unittest.TestCase):
                     MANAGE.manage('update-claude', {'installer': '0' * 64})
                 perform.assert_not_called()
                 MANAGE.manage('update-claude', expected)
-                perform.assert_called_once_with('update-claude')
+                perform.assert_called_once_with('update-claude', pinned_update=True)
                 self.assertEqual(json.loads((state / 'job.json').read_text())['state'], 'succeeded')
                 perform.side_effect = RuntimeError('failure')
                 with self.assertRaises(RuntimeError):
@@ -259,15 +259,137 @@ class PackagePreflight(unittest.TestCase):
                 (control / 'postinst').write_text('unexpected change')
                 with self.assertRaises(ValueError):
                     UPDATE.compare_scripts(control)
+                reviewed = tuple(hashlib.sha256(text).hexdigest() for text in (b'original', b'unexpected change'))
+                with patch.dict(UPDATE.REVIEWED_SCRIPTS, {'reviewed-package': {'postinst': reviewed}}):
+                    UPDATE.compare_scripts(control, 'reviewed-package')
+                    with self.assertRaises(UPDATE.ReviewRequired):
+                        UPDATE.compare_scripts(control, 'different-package')
+                    (old / 'claude-desktop.postinst').write_text('different baseline')
+                    with self.assertRaises(UPDATE.ReviewRequired):
+                        UPDATE.compare_scripts(control, 'reviewed-package')
 
     def test_bad_download_does_not_leave_installable_package(self):
         import io
         with tempfile.TemporaryDirectory() as temp:
             target = Path(temp) / 'package.deb'
-            with patch.object(UPDATE.urllib.request, 'urlopen', return_value=io.BytesIO(b'incorrect')):
+            with patch.object(UPDATE, 'HOME', Path(temp)), \
+                    patch.object(UPDATE, 'official_open', return_value=io.BytesIO(b'incorrect')):
                 with self.assertRaises(ValueError):
                     UPDATE.download({'filename': 'pool/test.deb', 'size': 9, 'sha256': '0' * 64}, target)
             self.assertFalse(target.exists())
+
+    def test_stable_index_selects_newest_amd64_and_rejects_unexpected_filename(self):
+        def record(version, architecture='amd64'):
+            return (f'Package: claude-desktop\nVersion: {version}\nArchitecture: {architecture}\n'
+                    f'Filename: pool/main/c/claude-desktop/claude-desktop_{version}_{architecture}.deb\n'
+                    f'Size: 4\nSHA256: {"a" * 64}\n')
+
+        metadata = '\n'.join((record('19.2.0'), record('19.10.0'), record('25.0.0', 'arm64')))
+        self.assertEqual(UPDATE.candidate(metadata)['version'], '19.10.0')
+        with self.assertRaises(ValueError):
+            UPDATE.candidate(metadata.replace('pool/main/', '../'))
+
+    def test_quit_targets_only_claude_and_checks_normal_close_protocol(self):
+        tree = json.dumps({'nodes': [
+            {'window': 41, 'window_properties': {'class': 'com.anthropic.Claude'}},
+            {'window': 42, 'window_properties': {'class': 'Google-chrome'}},
+        ]})
+        with patch.object(UPDATE.subprocess, 'check_output',
+                          side_effect=[tree, 'WM_PROTOCOLS(ATOM): protocols  WM_DELETE_WINDOW', '[{"success":true}]']) as command, \
+                patch.object(UPDATE, 'claude_running', return_value=False):
+            UPDATE.quit_desktop()
+            self.assertEqual(command.call_args_list[-1].args[0], ['i3-msg', '[id=41] kill window'])
+        with patch.object(UPDATE.subprocess, 'check_output', side_effect=[tree, 'WM_TAKE_FOCUS']) as command:
+            with self.assertRaisesRegex(ValueError, 'normal window close'):
+                UPDATE.quit_desktop()
+            self.assertEqual(command.call_count, 2)
+
+    def test_quit_handles_claude_left_in_background(self):
+        with patch.object(UPDATE, 'claude_windows', return_value=[]), \
+                patch.object(UPDATE, 'claude_running', side_effect=[True, False]), \
+                patch.object(UPDATE, 'stop_background_claude') as stop, \
+                patch.object(UPDATE.time, 'sleep'):
+            UPDATE.quit_desktop()
+            stop.assert_called_once_with()
+
+    def test_panel_checks_and_installs_as_separate_operations(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(CONTROLS, 'HOME', Path(temp)), \
+                patch.object(CONTROLS, 'native_apps', return_value=False), \
+                patch.object(CONTROLS, 'status', return_value={'apps': {'claude': {'version': '18.0.1'}}}), \
+                patch.object(CONTROLS.subprocess, 'run') as runner:
+            self.assertEqual(CONTROLS.perform('check-claude-update'), 'Claude Desktop is up to date.')
+            runner.assert_called_once_with(['/usr/bin/python3', str(CONTROLS.LIB / 'update-claude.py'), '--check'],
+                                           check=True)
+            CONTROLS.perform('update-claude')
+            runner.assert_called_with(['/usr/bin/python3', str(CONTROLS.LIB / 'update-claude.py'), '--apply-checked'],
+                                      check=True)
+            CONTROLS.perform('update-claude', pinned_update=True)
+            runner.assert_called_with(['/usr/bin/python3', str(CONTROLS.LIB / 'update-claude.py')], check=True)
+
+    def test_updater_failure_stage_reaches_panel_without_raw_error(self):
+        def fail_after_backup(_operation, report):
+            report('install')
+            raise OSError('private path')
+
+        with patch.object(UPDATE, 'main', side_effect=fail_after_backup), patch('builtins.print'):
+            code = UPDATE.panel_main('--apply-checked')
+        with patch.object(CONTROLS, 'native_apps', return_value=False), \
+                patch.object(CONTROLS.subprocess, 'run', side_effect=subprocess.CalledProcessError(code, 'updater')), \
+                patch.object(CONTROLS, 'status', return_value={'apps': {'claude': {'version': '18.0.1'}}}):
+            with self.assertRaisesRegex(CONTROLS.ClaudeUpdateFailure, 'Keep the backup') as result:
+                CONTROLS.perform('update-claude')
+            self.assertNotIn('private path', str(result.exception))
+
+    def test_resume_requires_exact_range_and_verifies_assembled_package(self):
+        data = b'abcdefgh'
+        spec = {'filename': 'pool/test.deb', 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+        with tempfile.TemporaryDirectory() as temp:
+            cache = Path(temp) / 'release.deb'
+            partial = cache.with_suffix('.part')
+            partial.write_bytes(data[:4])
+            response = io.BytesIO(data[4:])
+            response.status = 206
+            response.headers = {'Content-Range': 'bytes 3-7/8'}
+            with patch.object(UPDATE, 'official_open', return_value=response):
+                with self.assertRaisesRegex(ValueError, 'Unexpected download range'):
+                    UPDATE.transfer(spec, cache)
+            self.assertEqual(partial.read_bytes(), data[:4])
+            response = io.BytesIO(data[4:])
+            response.status = 206
+            response.headers = {'Content-Range': 'bytes 4-7/8'}
+            with patch.object(UPDATE, 'official_open', return_value=response) as source:
+                UPDATE.transfer(spec, cache)
+                source.assert_called_once_with(UPDATE.APT_BASE + spec['filename'], 4)
+            self.assertEqual(cache.read_bytes(), data)
+            self.assertFalse(partial.exists())
+
+    def test_review_is_scoped_to_candidate_and_installed_version(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(CONTROLS, 'HOME', Path(temp)):
+            cache = Path(temp) / '.cache/sandbox-claude-update'
+            cache.mkdir(parents=True)
+            digest = 'a' * 64
+            (cache / 'candidate.json').write_text(json.dumps(dict(version='19.0.1', sha256=digest, size=4)))
+            (cache / f'{digest}.deb').write_bytes(b'test')
+            (cache / 'review.json').write_text(json.dumps(dict(sha256=digest, installed='18.0.1')))
+            self.assertEqual(CONTROLS.claude_update_status('18.0.1')[1]['state'], 'review')
+            self.assertEqual(CONTROLS.claude_update_status('18.1.1')[1]['state'], 'downloaded')
+
+    def test_pause_during_transfer_preserves_received_bytes(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(UPDATE, 'HOME', Path(temp)):
+            cache = Path(temp) / '.cache/sandbox-claude-update'
+            data = b'test package'
+            spec = dict(filename='pool/test.deb', size=len(data), sha256=hashlib.sha256(data).hexdigest())
+
+            def request_pause(_url):
+                (cache / 'pause-transfer').write_text((cache / 'active-transfer').read_text())
+                return io.BytesIO(data)
+
+            with patch.object(UPDATE, 'official_open', side_effect=request_pause):
+                with self.assertRaises(SystemExit) as paused:
+                    UPDATE.download(spec, Path(temp) / 'package.deb', pausable=True)
+            self.assertEqual(paused.exception.code, 75)
+            self.assertTrue((cache / (spec['sha256'] + '.part')).is_file())
+            self.assertFalse((cache / 'active-transfer').exists())
 
     def test_preloaded_package_is_verified_before_use(self):
         import hashlib
@@ -284,6 +406,7 @@ class PackagePreflight(unittest.TestCase):
                 UPDATE.download(spec, target)
                 self.assertEqual(target.read_bytes(), data)
                 cached.write_bytes(b'x' * len(data))
+                target.unlink()
                 with self.assertRaises(ValueError):
                     UPDATE.download(spec, target)
                 self.assertFalse(target.exists())

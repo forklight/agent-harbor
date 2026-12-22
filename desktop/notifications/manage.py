@@ -41,6 +41,8 @@ def manage(action, expected, offline=False):
                     raise ValueError('Offline input is limited to Chrome')
                 subprocess.run(['/usr/bin/python3', str(controls.LIB / 'install-proot-app.py'),
                                 'chrome', '--offline-stdin'], check=True)
+            elif action == 'update-claude':
+                controls.perform(action, pinned_update=True)
             else:
                 controls.perform(action)
         except Exception:

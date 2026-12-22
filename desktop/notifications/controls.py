@@ -4,6 +4,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
+import re
 import socket
 import subprocess
 import sys
@@ -11,12 +12,22 @@ import time
 
 ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'workspace-browser', 'connect-links', 'disconnect-links',
            'workspace-claude', 'install-chrome', 'install-claude', 'setup-keyring',
-           'update-claude', 'update-claude-code'}
+           'check-claude-update', 'update-claude', 'update-claude-code'}
 HOME = Path('/config')
 STATE = HOME / '.local/state/sandbox-controls'
 LIB = HOME / '.local/lib/sandbox'
 APP_CLASSES = {'chrome': 'Google-chrome', 'claude': 'com.anthropic.Claude'}
 APP_WORKSPACES = {'chrome': '1', 'claude': '2'}
+CLAUDE_UPDATE_FAILURES = {
+    80: 'Could not prepare the Claude Desktop update. Check for updates again and verify the desktop is ready.',
+    81: 'Could not check the official Claude Desktop release feed. Check the workspace connection and retry.',
+    82: 'Claude Desktop download stopped. Resume from the saved progress or ask an administrator to pre-stage the package.',
+    83: 'The Claude Desktop installer failed verification. Check for updates again before retrying.',
+    84: 'Claude Desktop update needs administrator review. The installed version was kept.',
+    85: 'Claude Desktop is still running. Save your work, close Claude from its menu, then retry.',
+    86: 'Could not back up Claude Desktop. Check available disk space and ask an administrator to review the backup before retrying.',
+    87: 'Claude Desktop installation did not finish. Keep the backup and have an administrator recover it before retrying.',
+}
 FAILURE_REASONS = ('preflight', 'package', 'keyring_input', 'keyring_start', 'container', 'process',
                    'cancelled', 'launcher', 'unknown')
 CHROME_FIRST_RUN = object()
@@ -103,6 +114,41 @@ def state_dir():
     STATE.chmod(0o700)
 
 
+def claude_update_status(installed):
+    cache = HOME / '.cache/sandbox-claude-update'
+    try:
+        spec = json.loads((cache / 'candidate.json').read_text())
+        version, digest, size = spec['version'], spec['sha256'], spec['size']
+        if not (re.fullmatch(r'\d+\.\d+\.\d+', version) and re.fullmatch(r'[a-f0-9]{64}', digest)
+                and type(size) is int and 0 < size <= 1024**3):
+            return None, None
+    except (OSError, TypeError, ValueError, KeyError):
+        return None, None
+    try:
+        blocked = json.loads((cache / 'review.json').read_text()) == {'sha256': digest, 'installed': installed}
+    except (OSError, ValueError):
+        blocked = False
+    result = {'state': 'review' if blocked else 'available', 'received': 0, 'size': size}
+    for suffix in ('deb', 'part'):
+        package = cache / f'{digest}.{suffix}'
+        try:
+            if package.is_symlink() or not package.is_file():
+                continue
+            received = package.stat().st_size
+        except OSError:
+            continue
+        if suffix == 'deb' and received == size:
+            result.update(received=size)
+            if not blocked:
+                result['state'] = 'downloaded'
+            break
+        if suffix == 'part' and 0 < received <= size:
+            result.update(received=received)
+            if not blocked:
+                result['state'] = 'partial'
+    return version, result
+
+
 def write_job(value):
     temporary = STATE / 'job.tmp'
     temporary.write_text(json.dumps(value, ensure_ascii=False))
@@ -158,10 +204,7 @@ def status():
                       'running': APP_CLASSES[name] in windows, 'version': version}
     apps['chrome']['first_run'] = CHROME_FIRST_RUN in windows
     root = HOME / 'proot-apps/ghcr.io_linuxserver_proot-apps_claude'
-    try:
-        target = json.loads((HOME / '.local/share/sandbox/claude-update.lock.json').read_text())['version']
-    except (OSError, ValueError, KeyError):
-        target = None
+    target, update = claude_update_status(apps['claude']['version'])
     try:
         job = json.loads((STATE / 'job.json').read_text())
     except (OSError, ValueError):
@@ -177,7 +220,10 @@ def status():
             tail = log.read().decode('utf-8', errors='replace')
     except OSError:
         tail = ''
-    return {'desktop_ready': ready, 'apps': apps, 'target_version': target,
+    pausable = (active and job and job['action'] == 'update-claude'
+                and (HOME / '.cache/sandbox-claude-update/active-transfer').is_file())
+    return {'desktop_ready': ready, 'apps': apps, 'target_version': target, 'claude_update': update,
+            'claude_download_pausable': bool(pausable),
             'native': native_apps(), 'panel': panel_status() if native_apps() else None,
             'claude_code_version': claude_code_version(),
             'keyring': (root / 'usr/bin/gnome-keyring-daemon').exists(),
@@ -206,7 +252,11 @@ def start(action):
         lock.close()
 
 
-def perform(action):
+class ClaudeUpdateFailure(RuntimeError):
+    pass
+
+
+def perform(action, *, pinned_update=False):
     if action in ('connect-links', 'disconnect-links'):
         if not native_apps():
             raise ValueError('Native apps only.')
@@ -222,7 +272,7 @@ def perform(action):
         if panel_request('links' if action == 'connect-links' else 'disconnect') != b'accepted':
             raise ValueError('Link operation not confirmed. Check the current state first.')
         return 'Link operation submitted. Check the forwarding process state.'
-    if native_apps() and action in {'install-chrome', 'install-claude', 'setup-keyring', 'update-claude'}:
+    if native_apps() and action in {'install-chrome', 'install-claude', 'setup-keyring', 'check-claude-update', 'update-claude'}:
         raise ValueError('The ARM64 lab uses separate app containers; amd64 install and update inside the desktop are not supported.')
     if action in {'open-browser', 'open-claude'}:
         name = 'chrome' if action == 'open-browser' else 'claude'
@@ -269,8 +319,26 @@ def perform(action):
         if not app['installed'] or app['running'] or app['recovery']:
             raise ValueError('Finish installing or recovering Claude and quit it normally before setting up the keyring.')
         subprocess.run(['/bin/bash', str(LIB / 'install-secret-service.sh')], check=True)
-    elif action == 'update-claude':
-        subprocess.run(['/usr/bin/python3', str(LIB / 'update-claude.py')], check=True)
+    elif action in {'check-claude-update', 'update-claude'}:
+        arguments = ['/usr/bin/python3', str(LIB / 'update-claude.py')]
+        if action == 'check-claude-update':
+            arguments.append('--check')
+        elif not pinned_update:
+            if (claude_update_status(status()['apps']['claude']['version'])[1] or {}).get('state') == 'review':
+                raise ClaudeUpdateFailure(CLAUDE_UPDATE_FAILURES[84])
+            arguments.append('--apply-checked')
+        try:
+            subprocess.run(arguments, check=True)
+        except subprocess.CalledProcessError as error:
+            if error.returncode == 75 and action == 'update-claude' and not pinned_update:
+                return 'Download paused. Resume when ready.'
+            if not pinned_update and error.returncode in CLAUDE_UPDATE_FAILURES:
+                raise ClaudeUpdateFailure(CLAUDE_UPDATE_FAILURES[error.returncode]) from error
+            raise
+        if action == 'check-claude-update':
+            if (HOME / '.cache/sandbox-claude-update/candidate.json').is_file():
+                return 'Update available. Save your work before starting it.'
+            return 'Claude Desktop is up to date.'
     elif action == 'update-claude-code':
         if not claude_code_version():
             raise ValueError('No updatable native Claude Code install detected.')
@@ -278,6 +346,20 @@ def perform(action):
                        check=True, timeout=900)
     else:
         raise ValueError('Unknown desktop action')
+
+
+def pause_claude_download():
+    cache = HOME / '.cache/sandbox-claude-update'
+    current = status()
+    if not current['claude_download_pausable']:
+        raise RuntimeError('There is no Claude Desktop download to pause.')
+    try:
+        token = (cache / 'active-transfer').read_text()
+    except FileNotFoundError:
+        raise RuntimeError('The download has already finished.') from None
+    if not re.fullmatch(r'[a-f0-9]{32}', token):
+        raise RuntimeError('The download is not ready to pause.')
+    (cache / 'pause-transfer').write_text(token)
 
 
 def install(app, supervisor, api_prefix):
@@ -302,12 +384,15 @@ def install(app, supervisor, api_prefix):
             raise web.HTTPBadRequest(text='Request too large')
         try:
             value = json.loads(data)
-            if not isinstance(value, dict) or set(value) != {'action'} or not isinstance(value['action'], str) or value['action'] not in ACTIONS:
+            if not isinstance(value, dict) or set(value) != {'action'} or not isinstance(value['action'], str) or value['action'] not in ACTIONS | {'pause-claude-download'}:
                 raise ValueError()
         except (ValueError, UnicodeError):
             raise web.HTTPBadRequest(text='Unknown operation')
         try:
-            await asyncio.to_thread(start, value['action'])
+            if value['action'] == 'pause-claude-download':
+                await asyncio.to_thread(pause_claude_download)
+            else:
+                await asyncio.to_thread(start, value['action'])
         except RuntimeError as error:
             raise web.HTTPConflict(text=str(error))
         except (ValueError, OSError):
@@ -347,5 +432,7 @@ if __name__ == '__main__':
             job.update(state='succeeded', message=message)
         except Exception as error:
             print(str(error), flush=True)
-            job.update(state='failed', message='Operation failed. Check the log; it will not retry automatically.')
+            message = (str(error) if isinstance(error, ClaudeUpdateFailure)
+                       else 'Operation failed. Check the log; it will not retry automatically.')
+            job.update(state='failed', message=message)
         write_job(job)

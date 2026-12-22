@@ -11,7 +11,7 @@
 | Open Claude / Open Chrome | 切换到已有窗口；没有窗口时用项目的代理启动器打开 |
 | Install Claude / Install Chrome | 未安装时展示；下载并校验 `apps.lock.json` 的固定应用层，不覆盖已有目录 |
 | Set up keyring | 已装 Claude 缺少 keyring 时展示；调用项目的固定版本安装脚本 |
-| Update Claude Desktop | 更新到 `claude-update.lock.json` 记录的验证版本，保留现有 PRoot 中的后装组件 |
+| Check for Claude Desktop updates / Update Claude Desktop | 从官方 stable 索引查询新版，退出 Claude 后确认原地升级，保留现有 PRoot 中的后装组件 |
 | Update Claude Code | 检测到独立 CLI 的原生安装时显示。确认后经桌面代理执行 `claude update`，沿用 CLI 设置中的发布通道 |
 | Terminal, Workspace 1 / 2 | 打开终端，或切换到浏览器 / Claude 工作区 |
 | Activity log, First time here | 查看进度、错误与新手提示 |
@@ -22,7 +22,7 @@
 
 1. 管理员按[复刻指南](REPRODUCE.md)填写自己的代理参数，运行 `prepare.py`，启动容器并配置自己的 SSH / Tailscale 访问。面板不负责主机依赖、代理服务器或 tailnet 登录。
 2. 用管理员给出的 HTTPS 桌面地址进入。打开 Selkies 侧边栏，展开 **Harbor actions**，点 **Install Chrome**，确认后等待完成。下载走桌面既有代理；面板与脚本都不会建立直连后备。
-3. 点 **Open Chrome**。需要 Claude 时再点 **Install Claude**，其中包含钥匙串组件安装。首次安装仍是固定的 PRoot 基线；需要增量更新时另点 **Update Claude Desktop**。
+3. 点 **Open Chrome**。需要 Claude 时再点 **Install Claude**，其中包含钥匙串组件安装。首次安装仍是固定的 PRoot 基线。安装后可点 **Check for Claude Desktop updates** 查询新版。
 4. 打开 Claude，按远程桌面提示设置非空钥匙串密码，然后自行登录。退出再打开，检查登录状态。完整宿主重启后的钥匙串解锁仍待验收。
 5. 项目放在 `/config/projects`；上传、下载见[文件管理器](FILES-NOTIFICATIONS.md)。面板展开状态保存在访问端浏览器，应用和项目状态保存在远程 `/config`。
 
@@ -30,9 +30,9 @@
 
 ## Claude 更新与失败恢复
 
-Linux 的 Claude Desktop 通过软件包更新；[官方说明](https://code.claude.com/docs/en/desktop-linux#update)不提供应用内自动更新。这里的按钮只安装仓库审核过的明确版本，不自动追踪上游最新包，不更新 Webtop 镜像或重建 rootfs。
+Linux 的 Claude Desktop 通过软件包更新。先点 **Check for Claude Desktop updates**。有新版时保存工作，点 **Quit & update Claude Desktop** 并确认。每次安装使用那次检查记录的版本、大小和摘要，保留 Webtop 镜像和现有 rootfs。
 
-更新前先从 Claude 菜单正常退出应用，保存任务，并为完整应用层与个人状态备份留出磁盘空间。面板不会杀进程。更新器会：
+更新前保存任务，并为完整应用层与个人状态备份留出磁盘空间。如果 Claude 没有响应正常关闭请求，需要手动退出后再试。更新器会：
 
 1. 下载官方 `.deb`，核对锁定大小、SHA-256、包名、版本和架构。
 2. 拒绝降级、未完成的 dpkg 状态、维护脚本变化，以及需要安装/移除其他包的依赖计划。这些情况需单独维护，不能靠强制忽略依赖继续。
@@ -41,7 +41,7 @@ Linux 的 Claude Desktop 通过软件包更新；[官方说明](https://code.cla
 
 进入备份阶段后会写入 `/config/.local/state/sandbox-apps/claude.updating`，项目启动器和桌面自动恢复会阻止 Claude 打开。更新失败或中断时保留该标记与备份，按钮不会自动重试。应用自身或用户绕过启动器运行二进制不受此标记约束；维护期间不要另外启动 Claude，也不要同时运行其他应用安装/升级命令。
 
-操作日志位于 `/config/.local/state/sandbox-controls/action.log`；下一次操作会覆盖，处理故障前先私下保存。若只在下载/校验/依赖检查时失败，应用层尚未开始更新，修复网络或由管理员检查后再操作。若已开始备份或安装：
+面板按更新阶段显示失败原因和下一步操作。展开 **Activity log** 可看诊断细节，下一次操作会覆盖日志。若只在下载、校验或依赖检查时失败，应用层尚未更新。若已开始备份或安装：
 
 1. 管理员确认后台操作已结束、Claude 已退出。读取 `claude.updating` 中的备份路径；用 `tar -tzf <具体归档>` 检查归档完整，备份阶段磁盘耗尽产生的不完整归档不能用于恢复。
 2. 在私密暂存目录解压完整归档。保留失败的 `proot-apps/ghcr.io_linuxserver_proot-apps_claude` 和 `.config/Claude`，再从暂存恢复同名目录及归档中其他路径，保留所有权与权限。不要直接把旧 rootfs 叠加解压到新 rootfs，也不要上传归档求助。
