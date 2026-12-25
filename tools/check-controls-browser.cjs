@@ -78,6 +78,17 @@ const {chromium} = require('playwright');
     assert.deepEqual(actions.at(-1), {action: 'update-claude'});
 
     status.job = null;
+    status.accounts_available = true;
+    status.claude_paused = true;
+    await load();
+    assert.equal(await button('Open Claude').isDisabled(), true);
+    await button('Manage accounts').click();
+    await page.getByText('Simulated operation done.').waitFor();
+    assert.deepEqual(actions.at(-1), {action: 'open-accounts'});
+    status.claude_paused = false;
+    status.accounts_available = false;
+
+    status.job = null;
     status.apps.claude.running = true;
     status.apps.claude.version = status.target_version;
     status.claude_code_version = '2.1.311';

@@ -66,6 +66,15 @@ class SessionRestoreTests(unittest.TestCase):
         marker.write_text('/config/private-backup.tar.gz\n')
         self.assertEqual(self.plan()['claude']['action'], 'update-needs-completion')
 
+    def test_account_pause_skips_only_claude(self):
+        self.install('chrome')
+        self.install('claude')
+        marker = self.home / '.harbor-accounts/claude.paused'
+        marker.parent.mkdir()
+        marker.touch()
+        self.assertEqual(self.plan()['claude']['action'], 'launch-paused')
+        self.assertEqual(self.plan()['chrome']['action'], 'launch')
+
 
 if __name__ == '__main__':
     unittest.main()

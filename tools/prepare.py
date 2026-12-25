@@ -41,6 +41,8 @@ def render(root,env):
     file_root=Path(env.get('FILE_MANAGER_PATH','/config/projects'))
     if file_root == Path('/config') or not file_root.is_relative_to('/config') or '..' in file_root.parts:
         raise ValueError('FILE_MANAGER_PATH must be an absolute directory below /config')
+    if file_root.is_relative_to('/config/.harbor-accounts'):
+        raise ValueError('FILE_MANAGER_PATH cannot expose private account files')
     if env.get('EXPECTED_EGRESS_IP'):ipaddress.IPv4Address(env['EXPECTED_EGRESS_IP'])
     uid,gid=int(env['SANDBOX_UID']),int(env['SANDBOX_GID'])
     if uid<=0 or gid<=0:raise ValueError('Desktop UID/GID must be non-root')

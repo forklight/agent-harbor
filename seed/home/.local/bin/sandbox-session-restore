@@ -49,6 +49,8 @@ def make_plan(home, classes, processes):
             reason = "installation-in-progress"
         elif app['name'] == 'claude' and (home / '.local/state/sandbox-apps/claude.updating').exists():
             reason = "update-needs-completion"
+        elif app['name'] == 'claude' and (home / '.harbor-accounts/claude.paused').exists():
+            reason = 'launch-paused'
         elif not os.access(launcher, os.X_OK):
             reason = "launcher-unavailable"
         else:

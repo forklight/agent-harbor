@@ -7,6 +7,8 @@ OPTIONS = [
     ('Run another command…', ['/usr/bin/i3-input','-f','pango:DejaVu Sans Mono 11',
                     '-P','Run app: ', '-F','exec --no-startup-id env PATH=/config/.local/bin:/usr/local/bin:/usr/bin:/bin %s']),
     ('Claude Desktop', ['/config/.local/bin/sandbox-claude-desktop']),
+    ('Accounts: GPT / Claude', ['/config/.local/bin/sandbox-terminal', '-geometry', '82x26',
+                               '-e', '/config/.local/bin/harbor-accounts', 'menu']),
 ]
 
 def menu(screen):
@@ -25,7 +27,7 @@ def menu(screen):
         line(3,'↑↓ select   Enter open   Esc close')
         for n,(label,_) in enumerate(OPTIONS):
             line(5+n*2,f'{n+1}. {label}',curses.A_REVERSE if n==selected else 0)
-        line(min(h-2,15),'Or press 1 / 2 / 3 / 4')
+        line(min(h-1,15),'Or press 1 / 2 / 3 / 4 / 5')
         screen.refresh()
         k=screen.get_wch()
         if k in ('\x1b','q','Q'):return None
@@ -36,6 +38,7 @@ def menu(screen):
         elif k in ('2','t','T'):return OPTIONS[1][1]
         elif k in ('3','r','R'):return OPTIONS[2][1]
         elif k in ('4','c','C'):return OPTIONS[3][1]
+        elif k in ('5','a','A'):return OPTIONS[4][1]
 
 command=curses.wrapper(menu)
 if command:

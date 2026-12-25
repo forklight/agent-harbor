@@ -247,6 +247,7 @@ for_window [class="SandboxLauncher"] floating enable, move position center
 # Restore the two application workspaces on desktop login, not on config reload.
 assign [class="^Google-chrome$"] 1
 assign [class="^com[.]anthropic[.]Claude$"] 2
+assign [class="^Chatgpt$"] 3
 exec --no-startup-id /config/.local/bin/sandbox-session-restore
 exec --no-startup-id /config/.local/bin/sandbox-notification-listener
 exec --no-startup-id /usr/bin/python3 /config/.local/bin/sandbox-notify-download --watch

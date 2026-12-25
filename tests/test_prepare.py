@@ -119,6 +119,7 @@ class PreparationTests(unittest.TestCase):
             {'EGRESS_SERVER_IP=192.0.2.10': 'EGRESS_SERVER_IP=proxy.invalid'},
             {'FILE_MANAGER_PATH=/config/projects': 'FILE_MANAGER_PATH=/etc'},
             {'FILE_MANAGER_PATH=/config/projects': 'FILE_MANAGER_PATH=/config/../etc'},
+            {'FILE_MANAGER_PATH=/config/projects': 'FILE_MANAGER_PATH=/config/.harbor-accounts/codex'},
         ]:
             with self.subTest(replacements=replacements):
                 self.write_env(replacements)

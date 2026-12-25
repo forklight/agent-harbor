@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'workspace-browser', 'connect-links', 'disconnect-links',
+ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'open-accounts', 'workspace-browser', 'connect-links', 'disconnect-links',
            'workspace-claude', 'install-chrome', 'install-claude', 'setup-keyring',
            'check-claude-update', 'update-claude', 'update-claude-code'}
 HOME = Path('/config')
@@ -223,6 +223,8 @@ def status():
     pausable = (active and job and job['action'] == 'update-claude'
                 and (HOME / '.cache/sandbox-claude-update/active-transfer').is_file())
     return {'desktop_ready': ready, 'apps': apps, 'target_version': target, 'claude_update': update,
+            'accounts_available': not native_apps() and (HOME / '.local/bin/harbor-accounts').is_file(),
+            'claude_paused': not native_apps() and (HOME / '.harbor-accounts/claude.paused').exists(),
             'claude_download_pausable': bool(pausable),
             'native': native_apps(), 'panel': panel_status() if native_apps() else None,
             'claude_code_version': claude_code_version(),
@@ -278,6 +280,8 @@ def perform(action, *, pinned_update=False):
         name = 'chrome' if action == 'open-browser' else 'claude'
         destination = 'workspace number ' + APP_WORKSPACES[name]
         current = status()
+        if name == 'claude' and current.get('claude_paused') and not current['apps'][name]['running']:
+            raise ValueError('Resume Claude launches from Accounts first.')
         if name == 'chrome' and current['apps']['chrome'].get('first_run'):
             raise ValueError('Handle the Chrome first-run prompt on the desktop; do not launch it again.')
         if native_apps():
@@ -304,6 +308,10 @@ def perform(action, *, pinned_update=False):
         else:
             launcher = 'sandbox-browser' if name == 'chrome' else 'sandbox-claude-desktop'
             i3(destination + '; exec --no-startup-id /config/.local/bin/' + launcher)
+    elif action == 'open-accounts':
+        if native_apps() or not (HOME / '.local/bin/harbor-accounts').is_file():
+            raise ValueError('Accounts requires the Webtop desktop helpers.')
+        i3('exec --no-startup-id /config/.local/bin/sandbox-terminal -geometry 82x26 -e /config/.local/bin/harbor-accounts menu')
     elif action == 'open-terminal':
         i3('exec --no-startup-id /config/.local/bin/sandbox-terminal')
     elif action.startswith('workspace-'):

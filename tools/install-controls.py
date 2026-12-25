@@ -19,8 +19,11 @@ def install(source, home):
         target = home / '.local/share/sandbox' / src.name
         if not target.exists():
             files[src] = target
-    for name in ('sandbox-claude-desktop', 'sandbox-session-restore'):
+    for name in ('sandbox-claude-desktop', 'sandbox-session-restore', 'sandbox-app-menu.py', 'harbor-accounts'):
         files[source / 'seed/home/.local/bin' / name] = home / '.local/bin' / name
+    for name in ('accounts.py', 'codex_bridge.py', 'gateway.py', 'manage.py'):
+        relative = Path('.local/lib/harbor-accounts') / name
+        files[source / 'seed/home' / relative] = home / relative
     # Refuse symlink destinations, including their parents, before writing anything.
     backup_root = home / '.local/state/sandbox-controls-template-backups'
     for target in [*files.values(), backup_root]:

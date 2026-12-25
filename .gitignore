@@ -1,5 +1,6 @@
 .env
 /.harbor/
+.harbor-accounts/
 config/sing-box.json
 webtop-data/
 /native-data/

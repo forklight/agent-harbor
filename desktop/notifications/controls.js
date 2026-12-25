@@ -37,6 +37,10 @@
     </style>
     <button type="button" class="harbor-toggle sidebar-section-header" aria-expanded="false" aria-controls="harbor-body"><span class="harbor-mark" aria-hidden="true">◈</span><strong>Harbor actions</strong><span class="harbor-chevron" aria-hidden="true">+</span></button>
     <div class="harbor-body" id="harbor-body">
+      <div class="harbor-app" data-accounts hidden><h3>Accounts</h3>
+        <div class="harbor-status">GPT credentials and official Claude sign-in</div>
+        <button type="button" class="harbor-action" data-action="open-accounts" disabled>Manage accounts</button>
+      </div>
       <div class="harbor-app"><h3>Claude</h3>
       <div class="harbor-product"><h4>Desktop</h4><div class="harbor-status" data-status="claude">Connecting to desktop…</div>
       <div class="harbor-available" data-desktop-update hidden></div><div class="harbor-row">
@@ -95,6 +99,7 @@
     const busy = sending || !state || state.busy;
     for (const button of buttons) button.disabled = busy || !state?.desktop_ready;
     if (!state) return;
+    $('[data-accounts]').hidden = !state.accounts_available;
     for (const name of ['chrome', 'claude']) {
       const app = state.apps[name];
       $(`[data-status="${name}"]`).textContent = app.installed
@@ -123,6 +128,10 @@
       install.disabled = busy || !state.desktop_ready || app.present;
     }
     const claude = state.apps.claude;
+    if (state.claude_paused && !claude.running && claude.installed) {
+      $('[data-action="open-claude"]').disabled = true;
+      $('[data-status="claude"]').textContent = 'Launch paused · resume in Accounts';
+    }
     const links = state.panel?.links;
     $('[data-links]').hidden = !state.native || !links || links === 'disabled';
     $('[data-link-status]').textContent = links === 'active' ? 'Link channel connected · does not mean authorization succeeded'

@@ -1,9 +1,14 @@
 #!/bin/sh
 set -eu
+if [ -e /config/.harbor-accounts/claude.paused ]; then
+  echo 'Claude launches are paused. Resume in Harbor Accounts.' >&2
+  exit 1
+fi
 export PATH="/config/.local/bin:$PATH"
 if [ -f /config/.local/share/sandbox-devtools/env.sh ]; then
   . /config/.local/share/sandbox-devtools/env.sh
 fi
+unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_OAUTH_TOKEN
 ROOT=/config/proot-apps/ghcr.io_linuxserver_proot-apps_claude
 if [ -e /config/.local/state/sandbox-apps/claude.updating ]; then
   echo "Claude update is in progress or needs recovery; check the Harbor operation log and backup." >&2

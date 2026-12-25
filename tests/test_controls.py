@@ -460,6 +460,17 @@ class OperationState(unittest.TestCase):
 
 
 class HelperInstallation(unittest.TestCase):
+    def test_account_control_only_opens_local_menu(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(CONTROLS, 'HOME', Path(temp)), \
+                patch.object(CONTROLS, 'i3') as i3, patch.object(CONTROLS, 'native_apps', return_value=False):
+            with self.assertRaises(ValueError):
+                CONTROLS.perform('open-accounts')
+            binary = Path(temp) / '.local/bin/harbor-accounts'
+            binary.parent.mkdir(parents=True)
+            binary.touch()
+            CONTROLS.perform('open-accounts')
+            i3.assert_called_once_with('exec --no-startup-id /config/.local/bin/sandbox-terminal -geometry 82x26 -e /config/.local/bin/harbor-accounts menu')
+
     def test_upgrade_backs_up_helpers_and_preserves_personal_data(self):
         with tempfile.TemporaryDirectory() as temp:
             home = Path(temp)
@@ -473,6 +484,8 @@ class HelperInstallation(unittest.TestCase):
             backups = list((home / '.local/state/sandbox-controls-template-backups').glob('*/.local/bin/sandbox-claude-desktop'))
             self.assertEqual(backups[0].read_text(), 'old launcher')
             self.assertEqual((bins / 'sandbox-launcher').read_text(), 'launcher')
+            self.assertTrue(os.access(bins / 'harbor-accounts', os.X_OK))
+            self.assertTrue((home / '.local/lib/harbor-accounts/manage.py').is_file())
             for name in ('apps.lock.json', 'chrome-managed.json', 'claude-pa.desktop'):
                 self.assertTrue((home / '.local/share/sandbox' / name).is_file())
 

@@ -114,7 +114,8 @@ class PublicBundle(unittest.TestCase):
     def test_unsafe_manifest_even_with_matching_hash(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp).resolve()
-            for name in ('.env', 'webtop-data/private', 'native-data/private', 'config/sing-box.json', '.harbor/install', 'backups/file'):
+            for name in ('.env', 'webtop-data/private', 'native-data/private', 'config/sing-box.json',
+                         '.harbor/install', '.harbor-accounts/gpt.json', 'backups/file'):
                 path = root / name
                 path.parent.mkdir(exist_ok=True)
                 path.write_bytes(b'synthetic')

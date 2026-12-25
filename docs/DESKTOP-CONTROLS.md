@@ -8,6 +8,7 @@
 
 | 操作 | 行为 |
 | --- | --- |
+| Manage accounts | 在工作区里打开[账号管理](ACCOUNTS.md)，独立配置 GPT 凭证池和 Claude 官方登录（amd64 Webtop） |
 | Open Claude / Open Chrome | 切换到已有窗口；没有窗口时用项目的代理启动器打开 |
 | Install Claude / Install Chrome | 未安装时展示；下载并校验 `apps.lock.json` 的固定应用层，不覆盖已有目录 |
 | Set up keyring | 已装 Claude 缺少 keyring 时展示；调用项目的固定版本安装脚本 |
@@ -54,12 +55,12 @@ Linux 的 Claude Desktop 通过软件包更新。先点 **Check for Claude Deskt
 **以下命令由部署管理员在自己的 Ubuntu 仓库目录按维护窗口执行。本次仓库开发没有在现有安装上运行它们。** 先备份自己的运行数据并检查 Git 差异，不要对非空 HOME 重跑 `prepare.py`。
 
 ```sh
-# 仅复制面板工具与更新锁、合并后的 Claude 启动器和恢复脚本。
+# 复制面板工具、更新锁、应用菜单、账号管理、Claude 启动器和恢复脚本。
 # 被覆盖的旧工具另存于 webtop-data/.local/state/sandbox-controls-template-backups/。
 sudo python3 tools/install-controls.py --home webtop-data
 ```
 
-此工具不修改应用 rootfs、i3 配置、浏览器配置、`.env` 或访问通道。它会替换两个项目启动脚本；已有自定义逻辑时，先比较备份并合并。旧版 i3 配置仍需具备[工作区 1 / 2 分配](DESKTOP-RECOVERY.md)。
+此工具不修改应用 rootfs、i3 配置、已有账号、浏览器配置、`.env` 或访问通道。它会替换项目菜单和启动脚本；已有自定义逻辑时，先比较备份并合并。旧版 i3 配置仍需具备[工作区 1 / 2 分配](DESKTOP-RECOVERY.md)，要把 ChatGPT 固定到 3 号工作区，另对照种子中的 `Chatgpt` 分配规则。
 
 使用当前 Compose 的部署已挂载 `desktop/notifications`。若容器已存在匹配的通知初始化挂载，可由管理员仅更新前端资源并重启传输服务：
 

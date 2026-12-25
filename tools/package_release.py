@@ -30,7 +30,7 @@ def public_files(root):
     for line in manifest.decode().splitlines():
         expected, name = line.split('  ', 1)
         relative = Path(name)
-        forbidden = {'.git', '.harbor', 'webtop-data', 'native-data', 'backups', 'work', 'sing-box.json',
+        forbidden = {'.git', '.harbor', '.harbor-accounts', 'webtop-data', 'native-data', 'backups', 'work', 'sing-box.json',
                      'compose.override.yaml', '.ssh', 'id_rsa', 'id_ed25519', 'tailscaled.state'}
         folded = name.casefold()
         if (folded in seen or not portable_path(name, relative)
