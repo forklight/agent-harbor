@@ -469,7 +469,7 @@ class HelperInstallation(unittest.TestCase):
             binary.parent.mkdir(parents=True)
             binary.touch()
             CONTROLS.perform('open-accounts')
-            i3.assert_called_once_with('exec --no-startup-id /config/.local/bin/sandbox-terminal -geometry 82x26 -e /config/.local/bin/harbor-accounts menu')
+            i3.assert_called_once_with('exec --no-startup-id /config/.local/bin/harbor-accounts panel')
 
     def test_upgrade_backs_up_helpers_and_preserves_personal_data(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -486,6 +486,8 @@ class HelperInstallation(unittest.TestCase):
             self.assertEqual((bins / 'sandbox-launcher').read_text(), 'launcher')
             self.assertTrue(os.access(bins / 'harbor-accounts', os.X_OK))
             self.assertTrue((home / '.local/lib/harbor-accounts/manage.py').is_file())
+            for asset in ('panel.py', 'panel.css', 'networks.py'):
+                self.assertTrue((home / '.local/lib/harbor-accounts' / asset).is_file())
             for name in ('apps.lock.json', 'chrome-managed.json', 'claude-pa.desktop'):
                 self.assertTrue((home / '.local/share/sandbox' / name).is_file())
 

@@ -10,6 +10,7 @@ import os
 from pathlib import Path
 import signal
 import ssl
+import sys
 import threading
 
 from accounts import AccountError, Accounts, private_file
@@ -17,13 +18,22 @@ from codex_bridge import Bridge
 
 
 ADDRESS = ('127.0.0.1', 8318)
+ANTHROPIC_ADDRESS = ('127.0.0.1', 8319)
 MAX_BODY = 32 * 1024 * 1024
 
 
-def openai():
+def upstream_tls(host):
     connection = http.client.HTTPSConnection('127.0.0.1', 2080, timeout=180, context=ssl.create_default_context())
-    connection.set_tunnel('api.openai.com', 443)
+    connection.set_tunnel(host, 443)
     return connection
+
+
+def openai():
+    return upstream_tls('api.openai.com')
+
+
+def anthropic():
+    return upstream_tls('api.anthropic.com')
 
 
 class Router:
@@ -61,7 +71,8 @@ class Router:
             if not profile:
                 raise AccountError('No available credential.')
             if profile['kind'] == 'api-key':
-                connection, token = openai(), profile['key']
+                connection = anthropic() if self.accounts.provider == 'anthropic' else openai()
+                token = profile['key']
             else:
                 identity = profile['id']
                 if identity not in self.bridges:
@@ -99,7 +110,7 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def error(self, status):
-        body = b'{"error":{"message":"Harbor: request unavailable. Check GPT accounts and egress."}}'
+        body = b'{"error":{"message":"Harbor: request unavailable. Check credentials and egress."}}'
         self.send_response_only(status)
         self.send_header('Content-Type', 'application/json')
         self.send_header('Content-Length', str(len(body)))
@@ -108,12 +119,16 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def dispatch(self):
-        if ('Origin' in self.headers or 'Transfer-Encoding' in self.headers or
-                len(self.headers.get_all('Authorization', [])) != 1 or
-                not hmac.compare_digest(self.headers['Authorization'].encode(), self.server.authorization)):
+        claude = self.server.router.accounts.provider == 'anthropic'
+        auth = self.headers.get_all('Authorization', [])
+        if claude:
+            auth += ['Bearer ' + key for key in self.headers.get_all('x-api-key', [])]
+        if ('Origin' in self.headers or 'Transfer-Encoding' in self.headers or len(auth) != 1 or
+                not hmac.compare_digest(auth[0].encode(), self.server.authorization)):
             return self.error(401)
-        models = self.command == 'GET' and self.path == '/v1/models'
-        if not models and not (self.command == 'POST' and self.path in ('/v1/responses', '/v1/responses/compact')):
+        models = not claude and self.command == 'GET' and self.path == '/v1/models'
+        paths = ('/v1/messages', '/v1/messages/count_tokens') if claude else ('/v1/responses', '/v1/responses/compact')
+        if not models and not (self.command == 'POST' and self.path in paths):
             return self.error(404)
         body = None
         session = self.headers.get('session_id') or self.headers.get('X-Session-ID') or self.headers.get('conversation_id')
@@ -140,8 +155,11 @@ class Handler(BaseHTTPRequestHandler):
         sent = False
         try:
             with self.server.router.upstream(session, models) as (connection, token):
-                headers = {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json',
-                           'Accept-Encoding': 'identity'}
+                headers = {'Content-Type': 'application/json', 'Accept-Encoding': 'identity'}
+                if claude:
+                    headers.update({'x-api-key': token, 'anthropic-version': '2023-06-01'})
+                else:
+                    headers['Authorization'] = 'Bearer ' + token
                 if self.headers.get('Accept') == 'text/event-stream':
                     headers['Accept'] = 'text/event-stream'
                 connection.request(self.command, self.path, body, headers)
@@ -168,10 +186,10 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = False
 
-    def __init__(self, accounts, address=ADDRESS):
+    def __init__(self, accounts, address=None):
         self.router = Router(accounts)
         self.authorization = ('Bearer ' + accounts.client()).encode()
-        super().__init__(address, Handler)
+        super().__init__(address or (ANTHROPIC_ADDRESS if accounts.provider == 'anthropic' else ADDRESS), Handler)
 
     def handle_error(self, request, client_address):
         pass
@@ -208,4 +226,4 @@ def serve(accounts):
 
 if __name__ == '__main__':
     os.umask(0o077)
-    serve(Accounts(Path.home()))
+    serve(Accounts(Path.home(), sys.argv[1] if len(sys.argv) > 1 else 'gpt'))

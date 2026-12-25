@@ -57,6 +57,10 @@ services:
       PUID: ${SANDBOX_UID:-1000}
       PGID: ${SANDBOX_GID:-1000}
       TZ: ${SANDBOX_TZ:-Etc/UTC}
+      HARBOR_EGRESS_MODE: ${EGRESS_MODE:-shadowsocks}
+      HARBOR_DNS_IP: ${DNS_UPSTREAM_IP:?Set DNS_UPSTREAM_IP in .env}
+      HARBOR_DNS_PORT: ${DNS_UPSTREAM_PORT:-53}
+      HARBOR_EXPECTED_IP: ${EXPECTED_EGRESS_IP:-}
       HTTP_PROXY: http://127.0.0.1:2080
       HTTPS_PROXY: http://127.0.0.1:2080
       http_proxy: http://127.0.0.1:2080

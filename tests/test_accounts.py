@@ -1,5 +1,6 @@
 """Synthetic workspace profiles and loopback-only Responses fixtures."""
 import concurrent.futures
+import fcntl
 import http.client
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -19,6 +20,7 @@ import accounts
 import codex_bridge
 import gateway
 import manage
+import panel
 
 
 def oauth(number):
@@ -73,6 +75,33 @@ class Workspace(unittest.TestCase):
             self.assertNotIn('base_url', json.loads(record.read_text()))
         for path in self.accounts.root.rglob('*'):
             self.assertEqual(path.stat().st_mode & 0o077, 0)
+
+    def test_panel_reuses_workspace_and_background_does_not_steal_focus(self):
+        with accounts.private_file(self.accounts.root / 'panel.lock', create=True) as lock, \
+                patch.object(Path, 'home', return_value=self.home), patch.object(panel, 'focus') as focus:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            panel.main(background=True)
+            focus.assert_not_called()
+            panel.main(background=False)
+            focus.assert_called_once_with('Harbor')
+        with tempfile.TemporaryDirectory() as empty, patch.object(Path, 'home', return_value=Path(empty)), \
+                patch.dict(sys.modules, {'gi': None}):
+            panel.main(background=True)
+            self.assertTrue((Path(empty) / '.harbor-accounts/panel.lock').is_file())
+            self.assertFalse((Path(empty) / '.harbor-accounts/gpt.json').exists())
+
+    def test_panel_snapshot_is_redacted_and_does_not_launch_or_hash_adapters(self):
+        self.accounts.change('add', 'demo', 'codex-oauth', oauth(1))
+        self.accounts.change('add', 'other', 'api-key', 'private-openai-key')
+        with patch.object(codex_bridge, 'verify') as verify, patch.object(manage, 'detached') as launch:
+            state = manage.snapshot(self.accounts)
+            verify.assert_not_called()
+            launch.assert_not_called()
+        self.assertEqual(state['gpt']['gateway'], 'stopped')
+        self.assertEqual([item['alias'] for item in state['gpt']['profiles']], ['demo', 'other'])
+        for item in state['gpt']['profiles']:
+            self.assertEqual(set(item), {'alias', 'enabled', 'kind'})
+        self.assertNotIn('private-', json.dumps(state))
 
     def test_claude_never_needs_gpt_or_its_tokens(self):
         layer = self.home / 'proot-apps/ghcr.io_linuxserver_proot-apps_claude'
@@ -137,6 +166,24 @@ class Workspace(unittest.TestCase):
             self.assertEqual(https.call_args.args, ('127.0.0.1', 2080))
             https.return_value.set_tunnel.assert_called_once_with('api.openai.com', 443)
             self.assertTrue(https.call_args.kwargs['context'].check_hostname)
+            gateway.anthropic()
+            https.return_value.set_tunnel.assert_called_with('api.anthropic.com', 443)
+
+    def test_anthropic_store_is_optional_and_independent(self):
+        self.cli('gpt', 'add', 'shared', 'api-key', data='private-openai')
+        self.assertFalse((self.accounts.root / 'anthropic').exists())
+        saved = self.accounts.pool.read_bytes()
+        self.cli('claude', 'pause')
+        state = self.cli('anthropic', 'add', 'shared', 'api-key', data='private-anthropic')
+        self.assertEqual(state['anthropic']['profiles'], [{'alias': 'shared', 'kind': 'api-key', 'enabled': True}])
+        self.assertEqual(state['anthropic']['gateway'], 'stopped')
+        self.assertFalse(state['claude']['launch_enabled'])
+        self.cli('anthropic', 'add', 'other', 'codex-oauth', data=oauth(1), ok=False)
+        self.cli('anthropic', 'disable', 'shared')
+        self.cli('anthropic', 'start', ok=False)
+        self.cli('anthropic', 'remove', 'shared')
+        self.assertEqual(self.accounts.pool.read_bytes(), saved)
+        self.assertTrue(self.accounts.paused.exists())
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -199,6 +246,43 @@ class Requests(unittest.TestCase):
                 return forwarded['Authorization']
         finally:
             conn.close()
+
+    def test_messages_only_accept_local_proxy_auth_and_isolate_headers(self):
+        proxy = accounts.Accounts(self.store.home, 'anthropic')
+        proxy.change('add', 'team', 'api-key', 'private-anthropic-key')
+        server = self.listen(gateway.Server(proxy, ('127.0.0.1', 0)))
+        self.assertNotEqual(proxy.client(), self.store.client())
+        self.assertFalse((proxy.root / 'codex').exists())
+
+        def send(path, code, **headers):
+            connection = http.client.HTTPConnection(*server.server_address, timeout=4)
+            with self.subTest(path=path, expected=code):
+                try:
+                    connection.request('POST', path, b'{}', {'Content-Type': 'application/json', **headers})
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, code)
+                    self.assertNotIn(b'private-', response.read())
+                finally:
+                    connection.close()
+
+        auth = {'x-api-key': proxy.client()}
+        with patch.object(gateway, 'anthropic', lambda: http.client.HTTPConnection(*self.upstream.server_address)):
+            send('/v1/messages', 401, **{'x-api-key': self.store.client()})
+            send('/v1/messages', 401, Origin='null', **auth)
+            send('/v1/messages', 401, Authorization='Bearer ' + proxy.client(), **auth)
+            send('/v1/responses', 404, **auth)
+            self.send(path='/v1/messages', expected=404)
+            self.assertEqual(self.upstream.received, [])
+            send('/v1/messages', 200, Cookie='never-forward', **auth)
+            headers = {name.lower(): value for name, value in self.upstream.received[-1][1].items()}
+            self.assertEqual(headers['x-api-key'], 'private-anthropic-key')
+            self.assertEqual(headers['anthropic-version'], '2023-06-01')
+            self.assertNotIn('authorization', headers)
+            self.assertNotIn('cookie', headers)
+            send('/v1/messages/count_tokens', 200, Authorization='Bearer ' + proxy.client())
+            proxy.change('disable', 'team')
+            send('/v1/messages', 503, **auth)
+            self.assertEqual(len(self.upstream.received), 2)
 
     def test_real_http_pool_pin_hot_disable_and_no_replay(self):
         self.assertEqual(self.send('first'), 'Bearer private-openai-one')

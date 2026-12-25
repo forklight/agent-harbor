@@ -1,4 +1,24 @@
-# Harbor actions panel
+# Harbor 控制中心
+
+在带 GTK 3 / PyGObject 的 Webtop 桌面，底部 **0: Harbor** 为常驻控制中心。首次启动进入 Overview，不需要凭证或可用的外网。每 5 秒记录一次当前工作区编号，下次桌面启动尝试恢复；这不是保存或重启应用的机制。关闭面板只返回上个工作区。后台启动异常退出会有限重试，仍不可用时按 `Control+Return`，松开后按 `a` 重开。没有 GTK 时保留侧栏和终端菜单。
+
+| 页面 | 操作 |
+|---|---|
+| Overview | 查看应用、凭证摘要、默认出口和最近操作。首次使用可先安装 Chrome。 |
+| Applications | 复用侧栏的安装、启动、钥匙串、更新检查、确认和下载暂停操作。两处共用同一把操作锁和日志。外置 ChatGPT 仅能聚焦已打开的窗口；内装客户端需要现有启动器和可用 GPT 凭证。 |
+| Credentials | [管理 GPT 和 Claude](ACCOUNTS.md)。ARM64 实验环境使用原生启动器和应用内登录，不开放凭证页。 |
+| Networks | 查看部署提供的模式与 DNS、检查当前出口，管理独立草稿。 |
+| System | 打开终端、查看最近任务及日志尾部。 |
+
+## 网络档案（第一阶段）
+
+当前只有一个由部署控制的默认出口。新模板仅向桌面提供模式、解析器和预期地址，不传入代理密码。缺少这些信息的旧部署显示 `Deployment managed`，不猜测为直连。`Test connection` 仅在点击时经 `127.0.0.1:2080` 发起到 `api.ipify.org` 的 HTTPS 请求，比对部署的预期 IPv4。失败不直连、不换路、不自动重试；成功只说明该请求可达，不代表完成防火墙、DNS 或应用隔离验收。
+
+`Add network` 可保存 Direct 或 Shadowsocks-2022（`2022-blake3-aes-128-gcm`，IPv4/TCP）草稿，支持编辑、删除和标记首选。再次点击 Preferred 取消首选后可删除。编辑 SS 时留空保留旧密钥，改为 Direct 会丢弃该草稿的代理设置。**首选只是规划标记**：草稿仅作格式校验，不测试新端点，不写 `.env`、不改变运行网络，不支持多链路并发。正式变更仍需另行按部署流程确认。
+
+档案含未加密密钥，保存在桌面用户私有 `~/.harbor-accounts/networks.json`（目录 0700、文件 0600），不返回到侧栏。不要公开此目录、放进文件管理根目录或提交到仓库；同一用户的应用及私有备份可能访问它。删除草稿不撤销服务端密钥。
+
+## 备用入口：Harbor actions
 
 打开远程桌面后，点击 Selkies 的侧边栏把手，在原生设置列表顶部展开 **Harbor actions**。Harbor 默认折叠，浏览器会记住选择；按 Esc 可折叠这一节。关闭 Selkies 侧边栏时，Harbor 一起隐藏，桌面上不保留悬浮按钮。内容随原生侧边栏滚动；若使用其他工具栏布局，先在 Selkies 布局菜单切回侧边栏。
 
@@ -60,7 +80,7 @@ Linux 的 Claude Desktop 通过软件包更新。先点 **Check for Claude Deskt
 sudo python3 tools/install-controls.py --home webtop-data
 ```
 
-此工具不修改应用 rootfs、i3 配置、已有账号、浏览器配置、`.env` 或访问通道。它会替换项目菜单和启动脚本；已有自定义逻辑时，先比较备份并合并。旧版 i3 配置仍需具备[工作区 1 / 2 分配](DESKTOP-RECOVERY.md)，要把 ChatGPT 固定到 3 号工作区，另对照种子中的 `Chatgpt` 分配规则。
+此工具不修改应用 rootfs、i3 配置、已有账号、浏览器配置、`.env` 或访问通道。它会替换项目菜单和启动脚本；已有自定义逻辑时，先比较备份并合并。旧版 i3 配置仍需具备[工作区 1 / 2 分配](DESKTOP-RECOVERY.md)。对照 `seed/home/.config/i3/config` 合并 `Chatgpt` 和 `HarborAccounts` 分配规则、`position bottom`、`harbor-accounts` 快捷键和后台启动命令，保留原来的 1–10 快捷键。在桌面终端运行 `i3 -C -c ~/.config/i3/config` 确认通过后，执行 `i3-msg reload` 并从侧栏打开账号管理。无需重启桌面。
 
 使用当前 Compose 的部署已挂载 `desktop/notifications`。若容器已存在匹配的通知初始化挂载，可由管理员仅更新前端资源并重启传输服务：
 

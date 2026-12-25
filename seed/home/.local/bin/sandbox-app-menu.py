@@ -7,8 +7,7 @@ OPTIONS = [
     ('Run another command…', ['/usr/bin/i3-input','-f','pango:DejaVu Sans Mono 11',
                     '-P','Run app: ', '-F','exec --no-startup-id env PATH=/config/.local/bin:/usr/local/bin:/usr/bin:/bin %s']),
     ('Claude Desktop', ['/config/.local/bin/sandbox-claude-desktop']),
-    ('Accounts: GPT / Claude', ['/config/.local/bin/sandbox-terminal', '-geometry', '82x26',
-                               '-e', '/config/.local/bin/harbor-accounts', 'menu']),
+    ('Harbor Control Center', ['/config/.local/bin/harbor-accounts', 'panel']),
 ]
 
 def menu(screen):

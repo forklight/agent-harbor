@@ -1,12 +1,22 @@
 # 工作区账号管理
 
-适用：Linux amd64 Webtop。打开 **Harbor actions → Manage accounts**，或按 `Control+Return`，松开后按 `d`、`5`。旧工作区先按[已有部署接入](DESKTOP-CONTROLS.md#已有部署接入)更新工具。侧栏只发“打开账号管理”这一固定动作，凭证在桌面终端内输入，不经面板的任务 API。桌面有控制权限的人都能操作账号。
+适用：Linux amd64 Webtop。点击桌面底部最左侧的 **0: Harbor**，或打开 **Harbor actions → Manage accounts**。快捷键是 `Control+Return`，松开后按 `a`（原 `d`、`5` 也可用）。旧工作区先按[已有部署接入](DESKTOP-CONTROLS.md#已有部署接入)更新工具和 i3 配置。侧栏只发送打开面板的固定动作，凭证在远程桌面内输入，不经侧栏任务 API。桌面有控制权限的人都能操作账号。
+
+首次使用进入 **0: Harbor → Credentials**。不需要先有账号。重复打开 `harbor-accounts panel` 会回到同一个控制中心，关闭主窗口会切回上一工作区。底栏可切到浏览器、Claude 和 ChatGPT。点 **Add credential** 后填写非敏感别名和密钥或单行 OAuth JSON；点 **Pin** 指定一个账号，点 **Unpin** 恢复新会话轮换。橙线表示当前路由设置，不表示上游已验证。调整 GPT 账号不会自动启动网关。没有 GTK 3 / PyGObject 时手动入口回退到终端菜单。下文的数字和字母是 `harbor-accounts menu` 的终端按键。
 
 | 入口 | 凭证归谁管理 | 实际行为 |
 | --- | --- | --- |
 | GPT / API key | Harbor | 多把 OpenAI API Key 通过原有 `127.0.0.1:2080` 代理建立到 `api.openai.com:443` 的 TLS 隧道，不依赖 CLIProxyAPI。 |
 | GPT / Codex OAuth | Harbor 管理别名与选择；可选适配器负责协议和刷新 | 每份授权独立目录、独立按需进程。不能把一份授权当作另一个人的席位，也不用于绕过配额。 |
 | Claude / Official OAuth | 官方 Claude Desktop 和它的钥匙串 | 按 `c` 打开客户端，从应用内完成登录、切换或退出。`p` 暂停 Harbor 后续启动和自动恢复，`r` 恢复。不会终止现有进程、注销或吊销授权。 |
+
+## Claude 连接设置
+
+点 **Claude Desktop → Connection settings**。默认是 **Official only**。**Official + local proxy** 只为单独配置的 API 客户端提供服务，不读取 Claude Desktop 登录，不改变它的出网、会话或钥匙串。首次填写别名和独立的 Anthropic API key，点击 **Save and enable proxy** 后会保存并启动；启动失败时密钥仍保留。选择 **Official only** 并确认后停止该代理，不清除密钥。通过 **Saved keys** 可管理已保存的密钥；再次启动请点 **Start proxy**。Gemini 和添加新提供商尚未实现。
+
+- **Copy endpoint** 只复制 `http://127.0.0.1:8319`，不复制密钥。仅向同一隔离工作区的可信客户端提供 `~/.harbor-accounts/anthropic/client-token` 中的本地令牌，通过 `x-api-key` 或 `Authorization: Bearer` 二选一发送。不要把令牌发到其他地址。GPT 的本地令牌不能访问此服务。
+- 仅接受 `POST /v1/messages`、`POST /v1/messages/count_tokens` 和相应 SSE；不支持任意路径、查询参数、beta 标头或模型列表。只通过 `127.0.0.1:2080` 隧道连接 `api.anthropic.com:443`。同 GPT 的会话绑定规则；没有会话标识时按请求轮换。只合并数据权限相同、允许互换的密钥。
+- 本地密钥未加密，独立存放于 `~/.harbor-accounts/anthropic/`。添加时可在工作区内执行 `harbor-accounts anthropic add studio api-key`，交互式隐藏输入。`harbor-accounts anthropic start` 和 `harbor-accounts anthropic stop` 不控制 GPT 网关或 Claude Desktop。工作区重启后代理需手动启动。
 
 ## 使用 GPT 凭证池
 
@@ -50,8 +60,8 @@ harbor-accounts gpt add account1 codex-oauth < "$HOME/private/authorized-codex.j
 
 ## 路由、存储和回退
 
-- 客户端入口仅为 `127.0.0.1:8318`。支持 `GET /v1/models`、`POST /v1/responses`、`POST /v1/responses/compact` 和 SSE，不代理任意 URL、WebSocket、文件或管理接口。模型列表取固定或首个启用账号，不代表所有账号均可用。
+- GPT 客户端入口仅为 `127.0.0.1:8318`。支持 `GET /v1/models`、`POST /v1/responses`、`POST /v1/responses/compact` 和 SSE，不代理任意 URL、WebSocket、文件或管理接口。模型列表取固定或首个启用账号，不代表所有账号均可用。
 - 池模式按新会话轮换。优先使用 `session_id`、`X-Session-ID`、`conversation_id` 或 `prompt_cache_key`，缺失时按请求轮换。最近 4096 个绑定保留在内存；网关重启或淘汰后重新分配。固定模式覆盖池选择。停用已绑定凭证会拒绝该会话的新请求；恢复原凭证或新建会话。上游报错、限额、适配器或代理不可用时不跨身份重放，不直连。
 - `~/.harbor-accounts` 为单用户私有目录（0700），GPT 密钥与授权是**未加密的本地文件**（0600），不属于 Claude 钥匙串。同一桌面用户的其他应用也可能读取它们。注意剪贴板、录屏和私有备份的访问权限，使用加密磁盘。不得提交、上传至项目目录或把它作为文件管理根目录。Claude 官方登录、钥匙串解锁及冷启动保持仍需用户在客户端验证。
-- 默认不新增常驻进程。启动后断开浏览器不停止网关。OAuth 适配器每个被使用的账号至多一个进程，停用后等在途请求结束再退出。内存随使用的账号数增加；未在 Linux 实测完整资源成本，不默认启用。工作区停止后，下一次使用时手动启动。
+- 控制中心在桌面常驻，不自动启动网关和适配器。启动后断开浏览器不停止网关。OAuth 适配器每个被使用的账号至多一个进程，停用后等在途请求结束再退出。内存随使用的账号数增加；未在 Linux 实测完整资源成本，不默认启用。工作区停止后，下一次使用时手动启动网关。
 - `harbor-accounts gpt stop` 停止接受新请求并等待在途请求结束，`status` 显示 `stopped` 后可恢复原客户端配置。若暂停过 Claude，回退前执行 `harbor-accounts claude resume`。删除本地凭证不会撤销上游授权；撤销须到对应服务完成。私有快照包含账号目录，恢复旧副本后可能要重新授权。

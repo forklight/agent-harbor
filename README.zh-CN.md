@@ -40,7 +40,7 @@
 
 ## 桌面操作预览
 
-打开 Selkies 侧边栏，展开 **Harbor actions**，即可打开 Claude、浏览器和终端，切换工作区，并查看安装状态与操作日志。未安装的应用会显示安装按钮；更新 Claude 前先从应用菜单正常退出，面板会校验安装包、备份，再更新到仓库验证版本。
+从底栏 **0: Harbor** 进入[控制中心](docs/DESKTOP-CONTROLS.md)。无需先添加账号。Applications 安装、打开和更新应用，Credentials 管理凭证，Networks 检测当前出口、保存网络草稿，System 打开终端和查看最近任务日志。保存或标记首选网络不会切换出口。Selkies 侧栏的 **Harbor actions** 仍可作为备用入口。
 
 Harbor 默认折叠，浏览器会记住展开状态。关闭 Selkies 侧边栏后，Harbor 一起隐藏，桌面不保留额外悬浮按钮。
 

@@ -223,6 +223,7 @@ def status():
     pausable = (active and job and job['action'] == 'update-claude'
                 and (HOME / '.cache/sandbox-claude-update/active-transfer').is_file())
     return {'desktop_ready': ready, 'apps': apps, 'target_version': target, 'claude_update': update,
+            'chatgpt_running': 'Chatgpt' in windows,
             'accounts_available': not native_apps() and (HOME / '.local/bin/harbor-accounts').is_file(),
             'claude_paused': not native_apps() and (HOME / '.harbor-accounts/claude.paused').exists(),
             'claude_download_pausable': bool(pausable),
@@ -311,7 +312,7 @@ def perform(action, *, pinned_update=False):
     elif action == 'open-accounts':
         if native_apps() or not (HOME / '.local/bin/harbor-accounts').is_file():
             raise ValueError('Accounts requires the Webtop desktop helpers.')
-        i3('exec --no-startup-id /config/.local/bin/sandbox-terminal -geometry 82x26 -e /config/.local/bin/harbor-accounts menu')
+        i3('exec --no-startup-id /config/.local/bin/harbor-accounts panel')
     elif action == 'open-terminal':
         i3('exec --no-startup-id /config/.local/bin/sandbox-terminal')
     elif action.startswith('workspace-'):

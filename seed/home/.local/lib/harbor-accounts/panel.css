@@ -1,0 +1,67 @@
+* {
+  font-family: "Noto Sans Display", sans-serif;
+  font-size: 14px;
+  color: #161b20;
+  text-shadow: none;
+  box-shadow: none;
+}
+window, viewport { background: #f3f5f6; }
+.nav { background: #ffffff; }
+.brand { font-size: 25px; font-weight: 800; }
+.line { background: #dce3e8; }
+.title, .headline { font-size: 32px; font-weight: 800; }
+.heading { font-size: 29px; font-weight: 700; }
+.card { background: white; border: 1px solid #d8dfe5; border-radius: 20px; }
+.hub, .dark { background: #1b2025; border-radius: 20px 0 0 20px; }
+.dark { border-radius: 18px; }
+.section, .white, .inactive, button.link label { font-size: 20px; font-weight: 600; }
+.hub-title { font-size: 18px; font-weight: 600; }
+.white-title { font-size: 26px; font-weight: 600; }
+.white, .headline, .hub-title, .white-title { color: #ffffff; }
+.online { color: #88efbd; }
+.mono { font-family: "DejaVu Sans Mono", monospace; font-size: 13px; }
+.mono, .light { color: #ccd4da; }
+.muted, .inactive, .sub { color: #596574; }
+.sub { font-size: 16px; }
+.success { color: #107857; font-weight: 600; }
+.bold { font-weight: 600; }
+.radio, .radio-on { font-size: 24px; color: #909ba4; }
+.radio-on { color: #ff6829; }
+button {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+}
+button label { font-weight: 600; }
+button.navlink label { font-size: 16px; font-weight: 500; color: #596574; }
+button.navlink.active label { color: #161b20; font-weight: 700; }
+.accent-line { background: #f46a27; }
+.warning { color: #ac3825; font-weight: 600; }
+button.plain label, button.more label { font-weight: 500; color: #596574; }
+button.symbol label { font-size: 23px; font-weight: 400; }
+button.outline { border-color: #d5dde5; background: white; }
+button:hover { background: #e6ebee; }
+button.primary, button.selected { background: #161b20; }
+button.primary:hover { background: #343c44; }
+button.secondary { background: #343b42; }
+button.secondary:hover { background: #48535b; }
+button.danger { background: #ac3825; }
+button.primary label, button.danger label, button.secondary label { color: white; }
+button.accent { background: #ffe7da; border-color: #ff9970; }
+button.switch { border-radius: 20px; border: none; }
+button.provider, button.selected { border-radius: 16px; }
+button.choice, button.chosen { border: 1px solid #424d56; background: #242a30; border-radius: 13px; }
+button.chosen { border-color: #ff6829; background: #353332; }
+button.choice:hover { border-color: #929aa1; }
+button:disabled label { color: #87929c; }
+button:focus { outline: 1px solid #fa874a; outline-offset: -2px; }
+.form { padding: 18px; }
+dialog button, menuitem { padding: 8px 14px; }
+menu, dialog { background: white; }
+menuitem:hover { background: #ffe7da; }
+entry, combobox button { background: #f7f9fa; padding: 6px 12px; border: 1px solid #d8dfe5; border-radius: 8px; min-height: 0; }
+entry:focus { border-color: #f46a27; }

@@ -21,7 +21,7 @@ def install(source, home):
             files[src] = target
     for name in ('sandbox-claude-desktop', 'sandbox-session-restore', 'sandbox-app-menu.py', 'harbor-accounts'):
         files[source / 'seed/home/.local/bin' / name] = home / '.local/bin' / name
-    for name in ('accounts.py', 'codex_bridge.py', 'gateway.py', 'manage.py'):
+    for name in ('accounts.py', 'codex_bridge.py', 'gateway.py', 'manage.py', 'networks.py', 'panel.py', 'panel.css'):
         relative = Path('.local/lib/harbor-accounts') / name
         files[source / 'seed/home' / relative] = home / relative
     # Refuse symlink destinations, including their parents, before writing anything.

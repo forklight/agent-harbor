@@ -13,11 +13,14 @@ import codex_bridge
 import gateway
 
 
-USAGE = '''harbor-accounts [status | menu]
+USAGE = '''harbor-accounts [status | panel | menu]
 harbor-accounts gpt add|replace ALIAS api-key|codex-oauth   (hidden prompt or stdin)
 harbor-accounts gpt enable|disable|remove|pin ALIAS
 harbor-accounts gpt pool|start|stop|launch
 harbor-accounts gpt install-adapter < pinned.tar.gz
+harbor-accounts anthropic add|replace ALIAS api-key   (hidden prompt or stdin)
+harbor-accounts anthropic enable|disable|remove ALIAS
+harbor-accounts anthropic start|stop
 harbor-accounts claude open|pause|resume'''
 
 
@@ -45,9 +48,9 @@ def start(accounts):
             return
         raise AccountError('Gateway is starting or draining requests.')
     if not any(item['enabled'] for item in accounts.read()['profiles'].values()):
-        raise AccountError('Enable a GPT credential first.')
+        raise AccountError('Enable a credential first.')
     marker.unlink(missing_ok=True)
-    child = detached([sys.executable, '-B', str(Path(__file__).with_name('gateway.py'))],
+    child = detached([sys.executable, '-B', str(Path(__file__).with_name('gateway.py')), accounts.provider],
                      env={'HOME': str(accounts.home), 'PATH': '/usr/bin:/bin'})
     for _ in range(60):
         if child.poll() is not None:
@@ -55,14 +58,16 @@ def start(accounts):
         if marker.exists() and gateway.running(accounts):
             return
         time.sleep(0.05)
-    raise AccountError('Start not confirmed. Check port 8318 and account status before retrying.')
+    raise AccountError('Start not confirmed. Check the local port and account status before retrying.')
 
 
 def action(accounts, args):
+    if args[:1] == ['anthropic']:
+        accounts = Accounts(accounts.home, 'anthropic')
     match args:
-        case ['gpt', ('add' | 'replace') as operation, name, ('api-key' | 'codex-oauth') as kind]:
+        case ['gpt' | 'anthropic', ('add' | 'replace') as operation, name, ('api-key' | 'codex-oauth') as kind]:
             accounts.change(operation, name, kind, read_secret())
-        case ['gpt', ('enable' | 'disable' | 'remove' | 'pin') as operation, name]:
+        case ['gpt' | 'anthropic', ('enable' | 'disable' | 'remove' | 'pin') as operation, name]:
             accounts.change(operation, name)
         case ['gpt', 'pool']:
             accounts.change('pool')
@@ -70,9 +75,9 @@ def action(accounts, args):
             if sys.stdin.isatty():
                 raise AccountError('Use stdin to supply the pinned Linux amd64 archive.')
             codex_bridge.install(accounts.root, sys.stdin.buffer)
-        case ['gpt', 'start']:
+        case ['gpt' | 'anthropic', 'start']:
             start(accounts)
-        case ['gpt', 'stop']:
+        case ['gpt' | 'anthropic', 'stop']:
             (accounts.root / 'gateway.run').unlink(missing_ok=True)
         case ['gpt', 'launch']:
             launcher = Path('/usr/lib/chatgpt/codex-launcher')
@@ -100,14 +105,29 @@ def action(accounts, args):
             raise AccountError(USAGE)
 
 
-def status(accounts):
+def pool_snapshot(accounts):
     try:
-        result = accounts.describe()
+        pool = accounts.describe()[accounts.provider]
+        pool['gateway'] = ('stopped' if not gateway.running(accounts) else
+                           'running' if (accounts.root / 'gateway.run').exists() else 'draining')
+        return pool
     except (ValueError, TypeError, AccountError, OSError, AttributeError, KeyError):
-        result = {'gpt': {'error': 'GPT store unreadable; check format and permissions.', 'profiles': [], 'pin': None},
-                  'claude': accounts.claude_status()}
-    result['gpt']['gateway'] = ('stopped' if not gateway.running(accounts) else
-                                'running' if (accounts.root / 'gateway.run').exists() else 'draining')
+        return {'error': 'Store unreadable; check format and permissions.', 'profiles': [], 'pin': None,
+                'gateway': 'unknown'}
+
+
+def snapshot(accounts):
+    proxy = {'profiles': [], 'gateway': 'stopped', 'pin': None}
+    if (accounts.root / 'anthropic').exists():
+        try:
+            proxy = pool_snapshot(Accounts(accounts.home, 'anthropic'))
+        except (AccountError, OSError):
+            proxy.update(error='Check Anthropic directory permissions.', gateway='unknown')
+    return {'gpt': pool_snapshot(accounts), 'claude': accounts.claude_status(), 'anthropic': proxy}
+
+
+def status(accounts):
+    result = snapshot(accounts)
     try:
         codex_bridge.verify(accounts.root / 'cli-proxy-api')
         result['gpt']['oauth_adapter'] = 'verified'

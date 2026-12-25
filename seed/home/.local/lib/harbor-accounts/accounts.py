@@ -64,11 +64,16 @@ def check_name(name):
 
 
 class Accounts:
-    def __init__(self, home):
+    def __init__(self, home, provider='gpt'):
+        if provider not in ('gpt', 'anthropic'):
+            raise AccountError('Unknown provider.')
         self.home = home
+        self.provider = provider
         self.root = private_dir(home / '.harbor-accounts')
-        self.pool = self.root / 'gpt.json'
         self.paused = self.root / 'claude.paused'
+        if provider == 'anthropic':
+            self.root = private_dir(self.root / 'anthropic')
+        self.pool = self.root / f'{provider}.json'
 
     @contextmanager
     def locked(self):
@@ -86,6 +91,8 @@ class Accounts:
             raise AccountError('Unsupported account store version.')
         for name, profile in state['profiles'].items():
             check_name(name)
+            if self.provider == 'anthropic' and profile['kind'] != 'api-key':
+                raise AccountError('Only Anthropic API keys are supported.')
             if (type(profile['enabled']) is not bool or profile['kind'] not in ('api-key', 'codex-oauth')
                     or not re.fullmatch('[a-f0-9]{32}', profile['id'])):
                 raise AccountError('Invalid account record.')
@@ -97,7 +104,7 @@ class Accounts:
 
     def describe(self):
         state = self.read()
-        return {'gpt': {'pin': state['pin'], 'profiles': [
+        return {self.provider: {'pin': state['pin'], 'profiles': [
             {'alias': name, 'kind': entry['kind'], 'enabled': entry['enabled']}
             for name, entry in state['profiles'].items()]},
             'claude': self.claude_status()}
@@ -106,6 +113,8 @@ class Accounts:
         return {'mode': 'official-oauth', 'launch_enabled': not self.paused.exists(), 'session': 'managed-by-claude'}
 
     def change(self, action, name=None, kind=None, value=None):
+        if self.provider == 'anthropic' and (kind not in (None, 'api-key') or action in ('pin', 'pool')):
+            raise AccountError('Use separate Anthropic API keys, not desktop sessions.')
         with self.locked():
             state = self.read()
             profiles = state['profiles']
@@ -159,17 +168,19 @@ class Accounts:
     def client(self):
         with self.locked():
             path = self.root / 'client-token'
-            config = private_dir(self.root / 'codex') / 'config.toml'
+            config = private_dir(self.root / 'codex') / 'config.toml' if self.provider == 'gpt' else None
             try:
                 with private_file(path) as stream:
                     token = stream.read()
                 if not re.fullmatch('[a-f0-9]{64}', token):
                     raise AccountError('Invalid local client token.')
             except FileNotFoundError:
-                if config.exists():
+                if config and config.exists():
                     raise AccountError('Client token missing. Check the private backup before reconnecting.')
                 token = secrets.token_hex(32)
                 write_private(path, token)
+            if config is None:
+                return token
             if config.exists() or config.is_symlink():
                 with private_file(config) as stream:
                     settings = tomllib.loads(stream.read())
