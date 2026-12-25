@@ -13,6 +13,7 @@ import time
 ACTIONS = {'open-browser', 'open-claude', 'open-terminal', 'open-accounts', 'workspace-browser', 'connect-links', 'disconnect-links',
            'workspace-claude', 'install-chrome', 'install-claude', 'setup-keyring',
            'check-claude-update', 'update-claude', 'update-claude-code'}
+LOCAL_TOOLS = {'install-codex', 'install-languages'}
 HOME = Path('/config')
 STATE = HOME / '.local/state/sandbox-controls'
 LIB = HOME / '.local/lib/sandbox'
@@ -234,7 +235,7 @@ def status():
 
 
 def start(action):
-    if action not in ACTIONS:
+    if action not in ACTIONS | LOCAL_TOOLS:
         raise ValueError('Unknown desktop action')
     if os.geteuid() == 0:
         raise ValueError('Desktop actions must run as the ordinary desktop user')
@@ -260,6 +261,11 @@ class ClaudeUpdateFailure(RuntimeError):
 
 
 def perform(action, *, pinned_update=False):
+    if action in LOCAL_TOOLS:
+        if native_apps():
+            raise ValueError('Tool installation requires amd64 Webtop.')
+        subprocess.run([str(HOME / '.local/bin/harbor-accounts'), 'tools', action], check=True)
+        return 'Tools installed. Check availability in Applications → Toolchain.'
     if action in ('connect-links', 'disconnect-links'):
         if not native_apps():
             raise ValueError('Native apps only.')
@@ -304,7 +310,8 @@ def perform(action, *, pinned_update=False):
             raise ValueError('Finish installing the app first; an existing incomplete folder needs an administrator to check it.')
         if current['apps'][name]['recovery']:
             raise ValueError('The Claude update has not finished. Check the log and recover first.')
-        if APP_CLASSES[name] in tree():
+        named_profiles = name == 'chrome' and (HOME / '.harbor-accounts/browsers.json').exists()
+        if not named_profiles and APP_CLASSES[name] in tree():
             i3('[class="^' + APP_CLASSES[name].replace('.', '[.]') + '$"] focus')
         else:
             launcher = 'sandbox-browser' if name == 'chrome' else 'sandbox-claude-desktop'

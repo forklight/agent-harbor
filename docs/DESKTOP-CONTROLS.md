@@ -10,13 +10,37 @@
 | Networks | 查看部署提供的模式与 DNS、检查当前出口，管理独立草稿。 |
 | System | 打开终端、查看最近任务及日志尾部。 |
 
-## 网络档案（第一阶段）
+## 项目与开发工具（amd64 Webtop）
+
+在 **Applications → Toolchain** 查看桌面命令、受管版本和 Claude 应用层的显式链接。状态来自文件和链接，不执行用户程序，也不代表登录成功。没有显式链接的工具仍可能通过 PATH 可用。新终端优先使用 `/config/.local/bin`，存在 `/config/projects` 时默认进入该目录。按项目分开依赖可使用不同子目录和虚拟环境；同一用户仍能读写这些目录。外置容器需另行挂载项目，不会自动获得整个桌面 HOME 或工具。
+
+- **Install / link Codex** 使用本地 `/config/.local/share/sandbox/codex`，不存在时查找 `/usr/lib/chatgpt/resources/codex`。也可执行 `harbor-accounts tools install-codex --source PATH`。只接受固定 SHA-256 的 Linux amd64 构建 `0.180.0-alpha.5.1`，不下载、不覆盖其他安装。先在 Credentials 配置 GPT 网关；默认复用 `/config/.harbor-accounts/codex`，显式设置 `CODEX_HOME` 可使用独立配置。不会复制登录凭证。
+- **Install Python + Node** 按 `devtools.lock.json` 安装 Python、Node.js 和 uv。Claude Code 仍由自己的安装和更新流程管理。若先装工具、后装 Claude，可在应用层就绪后重新执行安装以建立链接。用 `harbor-accounts tools status` 检查结果。
+
+## 浏览器登录（amd64 Webtop）
+
+**Applications → Browser profiles** 可新建、重命名、打开档案，或为应用链接选择档案。Default 保留原 Chrome 数据；新档案各用一个空的用户数据目录，Cookie 和站点登录不互相复制。绑定只影响后续链接，不切换应用凭证。选定目录丢失时不会回退到 Default。先解除绑定再从列表移除；移除不会关闭窗口或删除 `~/.harbor-accounts/browser-data/` 中的数据。档案共用网络、下载目录和桌面用户，不提供操作系统级隔离。
+
+`harbor-accounts browser list` 查看编号，`harbor-accounts browser open ID` 打开档案。更新后的 Claude 应用层 `xdg-open` 将单个 HTTP(S) 链接交给 `harbor-accounts browser link claude URL`。仅更新桌面助手不会替换旧应用层中的副本，需在维护时按原安装流程备份并更新转发器。ChatGPT 绑定仅对调用 `harbor-accounts browser link chatgpt URL` 的客户端生效，不会接管外置容器的浏览器。不要把带登录令牌的链接写入命令历史或日志。
+
+## 网络档案与整环境切换
 
 当前只有一个由部署控制的默认出口。新模板仅向桌面提供模式、解析器和预期地址，不传入代理密码。缺少这些信息的旧部署显示 `Deployment managed`，不猜测为直连。`Test connection` 仅在点击时经 `127.0.0.1:2080` 发起到 `api.ipify.org` 的 HTTPS 请求，比对部署的预期 IPv4。失败不直连、不换路、不自动重试；成功只说明该请求可达，不代表完成防火墙、DNS 或应用隔离验收。
 
-`Add network` 可保存 Direct 或 Shadowsocks-2022（`2022-blake3-aes-128-gcm`，IPv4/TCP）草稿，支持编辑、删除和标记首选。再次点击 Preferred 取消首选后可删除。编辑 SS 时留空保留旧密钥，改为 Direct 会丢弃该草稿的代理设置。**首选只是规划标记**：草稿仅作格式校验，不测试新端点，不写 `.env`、不改变运行网络，不支持多链路并发。正式变更仍需另行按部署流程确认。
+`Add network` 可保存 Direct 或 Shadowsocks-2022（`2022-blake3-aes-128-gcm`，IPv4/TCP）草稿，支持编辑、删除和标记首选。再次点击 Preferred 取消首选后可删除。编辑 SS 时留空保留旧密钥，改为 Direct 会丢弃该草稿的代理设置。**首选不等于当前出口**：桌面只校验格式，不测试新端点、不改 `.env`。所有应用、凭证和浏览器档案始终共用环境的出口、DNS 和防火墙；没有分流或自动降级。旧 `.env` 未指定模式时仍按 Shadowsocks 处理。
 
 档案含未加密密钥，保存在桌面用户私有 `~/.harbor-accounts/networks.json`（目录 0700、文件 0600），不返回到侧栏。不要公开此目录、放进文件管理根目录或提交到仓库；同一用户的应用及私有备份可能访问它。删除草稿不撤销服务端密钥。
+
+仅适用于向导管理、无 Compose 覆盖的 Linux amd64 环境。以安装用户在主机部署目录执行，先保存任务并做好私有备份。**停机会中断任务**，与断开显示连接不同。依赖该网络的外置容器（包括已停止的外置 ChatGPT）会阻止切换；不要为绕过检查而删除数据。
+
+```sh
+./harbor stop
+python3 tools/change_egress.py apply-preferred
+./harbor status --json
+./harbor doctor --egress
+```
+
+核对模式、代理地址、DNS 和预期出口，按提示输入 `apply direct` 或 `apply shadowsocks`。脚本仅使用已校验的本地镜像重建服务。`local-ready` 只代表本地检查通过，最后的 `doctor --egress` 才会主动进行公网验证。失败时不要重装或直接改文件；检查 `egress_change`，`pending` 表示切换未完成，`previous` 表示可恢复上一次配置。恢复时先 `./harbor stop`，再运行 `python3 tools/change_egress.py restore` 并按提示确认，之后重新验证。`.harbor/egress.json` 含上一份私有配置，成功恢复后移除；不会自动恢复或改写桌面首选项。
 
 ## 备用入口：Harbor actions
 

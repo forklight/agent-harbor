@@ -110,7 +110,8 @@ class ControlCenter(unittest.TestCase):
     @patch.object(panel, 'label', str)
     @patch.object(panel, 'controls')
     def test_confirmation_and_shared_action_runner(self, controls):
-        for operation in ('install-chrome', 'install-claude', 'setup-keyring', 'update-claude', 'update-claude-code'):
+        for operation in ('install-chrome', 'install-claude', 'setup-keyring', 'update-claude', 'update-claude-code',
+                          'install-codex', 'install-languages'):
             self.center.desktop_action(operation, 'Test')
         controls.start.assert_not_called()
         self.center.prompt.return_value = True
@@ -124,7 +125,7 @@ class ControlCenter(unittest.TestCase):
                 patch.object(panel, 'app_status', return_value=None), patch.object(panel, 'GLib', create=True):
             center = panel.Panel(self.center.accounts)
             self.assertEqual(center.page, 'overview')
-            for page in panel.PAGES:
+            for page in (*panel.PAGES, 'profiles', 'tools'):
                 center.navigate(page)
                 self.assertIsNotNone(center.state)
             self.assertFalse(center.accounts.pool.exists())

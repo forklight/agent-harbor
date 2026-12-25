@@ -1,4 +1,4 @@
-"""Private network drafts. Only the existing workspace proxy can be probed."""
+"""Private environment profiles. Only the existing workspace proxy can be probed."""
 import base64
 import fcntl
 import http.client
@@ -78,6 +78,16 @@ class Networks:
         return {'preferred': state['preferred'], 'profiles': {
             identity: {field: value for field, value in record.items() if field != 'key'}
             for identity, record in state['profiles'].items()}}
+
+    def selected_egress(self):
+        state = self._read()
+        if not state['preferred']:
+            raise NetworkError('Select a preferred environment exit first.')
+        record = state['profiles'][state['preferred']]
+        return {'EGRESS_MODE': record['mode'], 'DNS_UPSTREAM_IP': record['dns'],
+                'DNS_UPSTREAM_PORT': record['dns_port'], 'EXPECTED_EGRESS_IP': record['expected'],
+                'EGRESS_SERVER_IP': record.get('server', ''), 'EGRESS_SERVER_PORT': record.get('server_port', '28443'),
+                'SS_PASSWORD': record.get('key', '')}
 
     def change(self, action, identity=None, **fields):
         with private_file(self.path.with_suffix('.lock'), create=True) as lock:

@@ -1,4 +1,4 @@
-"""Replace an idle ARM64 workspace's egress or restore its last private configuration."""
+"""Change one managed environment's exit or restore its last private configuration."""
 import argparse
 import fcntl
 import hashlib
@@ -15,6 +15,7 @@ import time
 import harbor
 import native_session
 import offline
+import probe_host
 import rollback
 import snapshot
 import verify
@@ -72,13 +73,21 @@ def images():
     return result
 
 
-def pinned(references):
+def pinned(references, architecture='arm64'):
     require(set(references) == set(harbor.SERVICES))
     tags = {}
+    defaults = harbor.read_env(harbor.ROOT / '.env.example')
     for service, (tag, identity) in references.items():
-        require(re.fullmatch(f'agent-harbor/{service}:[0-9a-f]{{32}}', tag))
+        offline_tag = re.fullmatch(f'agent-harbor/{service}:[0-9a-f]{{32}}', tag)
+        if architecture == 'amd64' and not offline_tag:
+            if service == 'firewall':
+                require(tag in ('browser-sandbox-firewall', 'browser-sandbox-firewall:latest'))
+            else:
+                require(tag == defaults[service.upper() + '_IMAGE'])
+        else:
+            require(offline_tag)
         require(re.fullmatch('sha256:[0-9a-f]{64}', identity))
-        require(service == 'firewall' or offline.matches(service, identity, 'arm64'))
+        require(service == 'firewall' or offline.matches(service, identity, architecture))
         require(checked(harbor.docker('image', 'inspect', '--format', '{{.Id}}', tag)) == identity)
         tags[service] = tag
     return tags
@@ -98,7 +107,60 @@ def local_ready(root, values):
         time.sleep(2)
 
 
-def change(payload):
+def preferred_exit(root):
+    directory = root / 'webtop-data/.harbor-accounts'
+    require(directory.resolve() == directory and directory.is_dir() and directory.stat().st_uid == os.getuid()
+            and not directory.stat().st_mode & 0o077)
+    path = directory / 'networks.json'
+    require(path.is_file() and not path.is_symlink() and path.stat().st_size <= 1024 * 1024)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'seed/home/.local/lib/harbor-accounts'))
+    try:
+        from networks import Networks
+        from accounts import AccountError
+        try:
+            return Networks(directory).selected_egress()
+        except AccountError:
+            raise ValueError('Invalid private settings') from None
+    finally:
+        sys.path.pop(0)
+
+
+def require_exclusive_firewall(services):
+    if not services:
+        return
+    ids = checked(harbor.docker('ps', '-aq', '--no-trunc')).splitlines()
+    require(ids and all(re.fullmatch('[a-f0-9]{64}', item) for item in ids))
+    template = '{{.Id}} {{.Name}} {{.HostConfig.NetworkMode}}'
+    lines = checked(harbor.docker('inspect', '--type', 'container', '--format', template, *ids)).splitlines()
+    require(len(lines) == len(ids))
+    managed = {'sandbox-' + service for service in services}
+    owned = set()
+    peers = set()
+    for line in lines:
+        identity, name, mode = line.split()
+        require(identity in ids)
+        if name.lstrip('/') in managed:
+            owned.add(identity)
+        elif mode.startswith('container:'):
+            peers.add(mode.removeprefix('container:').lstrip('/'))
+    require(len(owned) == len(managed))
+    require(not peers.intersection(managed) and not any(identity.startswith(peer) for peer in peers for identity in owned))
+
+
+def approve(target, restoring):
+    require(sys.stdin.isatty())
+    mode = target.get('EGRESS_MODE', 'shadowsocks')
+    operation = 'restore' if restoring else 'apply'
+    print(f'The environment will restart on ONE exit: {mode}. Unsaved work will not resume.')
+    if mode == 'shadowsocks':
+        print(f"Proxy: {target['EGRESS_SERVER_IP']}:{target['EGRESS_SERVER_PORT']}")
+    else:
+        print('Direct allows public IPv4 TCP without a proxy tunnel.')
+    print(f"DNS: {target['DNS_UPSTREAM_IP']}:{target['DNS_UPSTREAM_PORT']} · expected exit: {target['EXPECTED_EGRESS_IP'] or 'not specified'}")
+    require(input(f'Type "{operation} {mode}" to proceed: ') == f'{operation} {mode}')
+
+
+def change(payload, *, architecture='arm64'):
     root = harbor.ROOT
     state = root / '.harbor'
     journal = state / 'egress.json'
@@ -109,8 +171,16 @@ def change(payload):
     require(not rollback.pending(root).exists() and not rollback.pending(root).is_symlink())
     require(all(verify.integrity(root).values()))
     require((root / 'webtop-data').resolve() == root / 'webtop-data' and (root / 'webtop-data/.local/bin').is_dir())
-    offline.project_mounts(root)
-    require(checked(harbor.docker('version', '--format', '{{.Server.Version}} {{.Server.Arch}}')) == '29.5.2 arm64')
+    native = architecture == 'arm64'
+    if native:
+        offline.project_mounts(root)
+        require(checked(harbor.docker('version', '--format', '{{.Server.Version}} {{.Server.Arch}}')) == '29.5.2 arm64')
+    else:
+        require(architecture == 'amd64' and not probe_host.is_wsl() and not (root / 'compose.override.yaml').exists())
+        require(checked(harbor.docker('version', '--format', '{{.Server.Arch}}')) == 'amd64')
+        harbor.require_stopped()
+        if payload == 'preferred':
+            payload = preferred_exit(root)
     names = checked(harbor.docker('ps', '-a', '--format', '{{.Names}}')).splitlines()
     require(not any(name.startswith('harbor-native-') for name in names))
     current, rendered = harbor.configuration()
@@ -127,7 +197,8 @@ def change(payload):
         target = current | payload
         require(target != current)
         next_proxy = harbor.validate(target)
-        native_session.workspace()
+        if native:
+            native_session.workspace()
         record = dict(previous=current, after=digest(encode(target) + manifest), proxy=digest(next_proxy),
                       manifest=digest(manifest), images=images())
     else:
@@ -143,13 +214,25 @@ def change(payload):
         if phase == 'previous':
             require(installed == record['after'])
     require((int(target['SANDBOX_UID']), int(target['SANDBOX_GID'])) == (os.getuid(), os.getgid()))
-    tags = pinned(record['images'])
-    offline.desktop_mounts(root)
+    tags = pinned(record['images'], architecture)
+    if native:
+        offline.desktop_mounts(root)
     services = harbor.inventory()
     require(phase == 'pending' or set(services) == set(harbor.SERVICES))
+    if not native:
+        approve(target, payload is None)
+        require(harbor.inventory() == services)
+        harbor.require_stopped()
+        require(private(env) == encode(current) and private(proxy) == existing and private(marker) == installed)
+        require((root / 'checksums.sha256').read_text() == manifest and all(verify.integrity(root).values()))
+        if payload is not None:
+            require(preferred_exit(root) == payload)
+        require(pinned(record['images'], architecture) == tags)
+        require_exclusive_firewall(services)
     replace(journal, json.dumps(record | {'phase': 'pending'}))
     if services:
-        checked(harbor.compose('stop', timeout=120))
+        if native:
+            checked(harbor.compose('stop', timeout=120))
         harbor.require_stopped()
         checked(harbor.compose('rm', '-f', *services, timeout=120))
     require(not harbor.inventory())
@@ -157,7 +240,7 @@ def change(payload):
     replace(proxy, next_proxy)
     replace(marker, snapshot.fingerprint(root))
     checked(harbor.compose('config', '--quiet'))
-    offline.start_local(root, tags, harbor.compose, lambda stage: None, 'arm64')
+    offline.start_local(root, tags, harbor.compose, lambda stage: None, architecture)
     local_ready(root, target)
     if payload is None:
         journal.unlink()
@@ -167,12 +250,14 @@ def change(payload):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument('action', choices=['replace', 'restore'])
+    parser.add_argument('action', choices=['replace', 'apply-preferred', 'restore'])
     args = parser.parse_args()
     os.umask(0o077)
     try:
-        require(platform.system() == 'Linux' and platform.machine() == 'aarch64' and os.getuid())
-        payload = None
+        require(platform.system() == 'Linux' and os.getuid())
+        architecture = {'aarch64': 'arm64', 'x86_64': 'amd64'}[platform.machine()]
+        require(args.action == 'restore' or args.action == ('replace' if architecture == 'arm64' else 'apply-preferred'))
+        payload = 'preferred' if args.action == 'apply-preferred' else None
         if args.action == 'replace':
             raw = sys.stdin.buffer.read(4097)
             require(len(raw) <= 4096)
@@ -180,8 +265,8 @@ def main():
             require(isinstance(payload, dict))
         with (harbor.ROOT / 'checksums.sha256').open() as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            change(payload)
-    except (OSError, ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError, harbor.Failure, KeyboardInterrupt):
+            change(payload, architecture=architecture)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, EOFError, RuntimeError, subprocess.SubprocessError, harbor.Failure, KeyboardInterrupt):
         parser.exit(1, 'Egress operation did not finish. Check status.\n')
     print('local-ready')
 

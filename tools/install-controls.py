@@ -11,7 +11,8 @@ def install(source, home):
     if not home.is_dir() or not (home / '.local/bin/sandbox-launcher').is_file():
         raise ValueError('Expected an existing Agent Harbor desktop HOME; new deployments use prepare.py')
     files = {source / 'tools' / name: home / '.local/lib/sandbox' / name
-             for name in ('install-proot-app.py', 'install-secret-service.sh', 'update-claude.py')}
+             for name in ('install-proot-app.py', 'install-secret-service.sh', 'update-claude.py', 'install-devtools.py')}
+    files[source / 'devtools.lock.json'] = home / '.local/share/sandbox/devtools.lock.json'
     files[source / 'claude-update.lock.json'] = home / '.local/share/sandbox/claude-update.lock.json'
     # Older live installations predate prepare.py's public installer assets.
     for src in [source / 'apps.lock.json', source / 'policies/chrome-managed.json',
@@ -19,9 +20,12 @@ def install(source, home):
         target = home / '.local/share/sandbox' / src.name
         if not target.exists():
             files[src] = target
-    for name in ('sandbox-claude-desktop', 'sandbox-session-restore', 'sandbox-app-menu.py', 'harbor-accounts'):
+    for name in ('sandbox-claude-desktop', 'sandbox-session-restore', 'sandbox-app-menu.py', 'harbor-accounts', 'sandbox-terminal'):
         files[source / 'seed/home/.local/bin' / name] = home / '.local/bin' / name
-    for name in ('accounts.py', 'codex_bridge.py', 'gateway.py', 'manage.py', 'networks.py', 'panel.py', 'panel.css'):
+    shim = Path('.local/lib/sandbox-links/xdg-open')
+    files[source / 'seed/home' / shim] = home / shim
+    for name in ('accounts.py', 'browser_profiles.py', 'codex_bridge.py', 'gateway.py', 'manage.py', 'networks.py',
+                 'toolchain.py', 'panel.py', 'panel.css'):
         relative = Path('.local/lib/harbor-accounts') / name
         files[source / 'seed/home' / relative] = home / relative
     # Refuse symlink destinations, including their parents, before writing anything.

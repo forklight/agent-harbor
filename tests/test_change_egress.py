@@ -1,3 +1,5 @@
+import ipaddress
+import json
 import os
 from pathlib import Path
 import shutil
@@ -150,3 +152,107 @@ class ChangeEgress(unittest.TestCase):
         report = mac_dashboard.snapshot('running', False, status, lambda: True)
         self.assertIn('change-egress', mac_dashboard.actions(report))
         self.assertIn('restore-egress', mac_dashboard.actions(report))
+
+    def desktop_profile(self):
+        store = self.root / 'webtop-data/.harbor-accounts'
+        store.mkdir(mode=0o700)
+        identity = '1' * 32
+        record = dict(name='Direct', mode='direct', dns='192.0.2.53', dns_port='53', expected='')
+        change.replace(store / 'networks.json', json.dumps(dict(version=1, preferred=identity, profiles={identity: record})))
+        self.docker.side_effect = lambda *args: subprocess.CompletedProcess(args, 0, 'amd64' if args[0] == 'version' else '')
+        stopped = dict.fromkeys(harbor.SERVICES, 'exited')
+        self.inventory.side_effect = [stopped, stopped, {}] * 2
+        self.mock(ipaddress.IPv4Address, 'is_global', new=True)
+        self.mock(change.sys.stdin, 'isatty', return_value=True)
+        return store
+
+    def test_preferred_exit_requires_stopped_desktop_and_operator_confirmation(self):
+        self.desktop_profile()
+        with patch.object(harbor, 'require_stopped', side_effect=harbor.Failure('running', 'stop first')), \
+                self.assertRaises(harbor.Failure):
+            change.change('preferred', architecture='amd64')
+        with patch('builtins.input', return_value='apply shadowsocks'), self.assertRaises(ValueError):
+            change.change('preferred', architecture='amd64')
+        self.assertFalse(self.journal.exists())
+        self.compose.assert_not_called()
+        self.assertEqual(harbor.configuration()[0], self.values)
+
+    def test_changed_selection_during_confirmation_requires_fresh_approval(self):
+        store = self.desktop_profile()
+        def switch_selection(prompt):
+            path = store / 'networks.json'
+            state = json.loads(path.read_text())
+            state['profiles'][state['preferred']]['dns'] = '192.0.2.54'
+            change.replace(path, json.dumps(state))
+            return 'apply direct'
+        with patch('builtins.input', side_effect=switch_selection), patch.object(change, 'require_exclusive_firewall'), \
+                self.assertRaises(ValueError):
+            change.change('preferred', architecture='amd64')
+        self.assertFalse(self.journal.exists())
+        self.compose.assert_not_called()
+
+    def test_preferred_direct_clears_proxy_and_restores_one_exit(self):
+        self.desktop_profile()
+        initial = self.proxy.read_text()
+        with patch.object(change, 'require_exclusive_firewall'), \
+                patch('builtins.input', side_effect=['apply direct', 'restore shadowsocks']), patch('builtins.print') as output:
+            change.change('preferred', architecture='amd64')
+            env = harbor.configuration()[0]
+            self.assertEqual((env['EGRESS_MODE'], env['SS_PASSWORD'], env['EGRESS_SERVER_IP']), ('direct', '', ''))
+            rendered = json.loads(self.proxy.read_text())
+            self.assertEqual(rendered['outbounds'], [{'type': 'direct', 'tag': 'egress'}])
+            self.assertEqual(rendered['dns']['servers'][0]['server'], '192.0.2.53')
+            self.assertEqual(harbor.egress_state(), 'previous')
+            self.assertEqual(self.start.call_args.args[-1], 'amd64')
+            change.change(None, architecture='amd64')
+            self.assertEqual(self.proxy.read_text(), initial)
+            self.assertEqual(harbor.egress_state(), 'none')
+            self.assertNotIn(self.values['SS_PASSWORD'], str(output.call_args_list))
+        self.assertNotIn('stop', [call.args[0] for call in self.compose.call_args_list])
+
+    def test_foreign_network_consumer_rejected_before_removal(self):
+        self.desktop_profile()
+        firewall, webtop, singbox, other = [letter * 64 for letter in 'abcd']
+        ids = '\n'.join([firewall, webtop, singbox, other])
+        base = (f'{firewall} /sandbox-firewall default\n{webtop} /sandbox-webtop container:{firewall}\n'
+                f'{singbox} /sandbox-singbox container:{firewall}\n{other} /external container:')
+        self.docker.side_effect = [subprocess.CompletedProcess([], 0, text) for text in ('amd64', '', ids, base + firewall)]
+        with patch('builtins.input', return_value='apply direct'), self.assertRaises(ValueError):
+            change.change('preferred', architecture='amd64')
+        self.assertFalse(self.journal.exists())
+        self.compose.assert_not_called()
+        for peer in ('sandbox-firewall', '/sandbox-webtop', webtop[:12], singbox):
+            self.docker.side_effect = [subprocess.CompletedProcess([], 0, text) for text in (ids, base + peer)]
+            with self.assertRaises(ValueError):
+                change.require_exclusive_firewall(harbor.SERVICES)
+        self.docker.side_effect = [subprocess.CompletedProcess([], 0, text) for text in (ids, base + 'unrelated')]
+        change.require_exclusive_firewall(harbor.SERVICES)
+
+    def test_unsafe_profile_not_read_by_host(self):
+        directory = self.desktop_profile()
+        path = directory / 'networks.json'
+        path.chmod(0o644)
+        with self.assertRaises(ValueError):
+            change.change('preferred', architecture='amd64')
+        path.unlink()
+        path.symlink_to(self.env)
+        with self.assertRaises(ValueError):
+            change.change('preferred', architecture='amd64')
+        self.compose.assert_not_called()
+
+
+class DesktopImageIdentity(unittest.TestCase):
+    def test_online_and_offline_amd64_pins_reject_unknown_references(self):
+        defaults = harbor.read_env(ROOT / '.env.example')
+        references = {name: [defaults[field], image] for name, (field, image) in change.offline.IMAGES.items()
+                      if name in ('singbox', 'webtop')}
+        references['firewall'] = ['browser-sandbox-firewall', 'sha256:' + '1' * 64]
+        with patch.object(harbor, 'docker') as docker:
+            docker.side_effect = lambda *args: subprocess.CompletedProcess(args, 0, next(value[1] for value in references.values()
+                                                                                       if value[0] == args[-1]))
+            self.assertEqual(set(change.pinned(references, 'amd64')), set(harbor.SERVICES))
+            references['webtop'][0] = 'agent-harbor/webtop:' + 'a' * 32
+            self.assertEqual(change.pinned(references, 'amd64')['webtop'], references['webtop'][0])
+            references['singbox'][0] = 'unverified:latest'
+            with self.assertRaises(ValueError):
+                change.pinned(references, 'amd64')

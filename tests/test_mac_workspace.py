@@ -88,14 +88,25 @@ class MacWorkspace(unittest.TestCase):
     def test_native_form_controls_and_validation(self):
         script = (ROOT / 'mac/Setup.js').read_text()
         probe = '''function run() {
-            const form = setupForm(SYNTHETIC);
-            const replacement = setupForm(SYNTHETIC, true);
+            const expected = SYNTHETIC;
+            const form = setupForm(expected);
+            const replacement = setupForm(expected, true);
             const changed = readForm(replacement.fields);
-            if (fieldError(changed) !== null || Object.keys(changed).length !== 6 || 'SANDBOX_TZ' in changed ||
+            const network = Object.assign({}, expected);
+            delete network.SANDBOX_TZ;
+            function matches(actual, fields) {
+                return Object.keys(actual).length === Object.keys(fields).length &&
+                    Object.keys(fields).every(key => actual[key] === fields[key]);
+            }
+            if (fieldError(changed) !== null || !matches(changed, network) ||
                 !replacement.fields.SS_PASSWORD.isKindOfClass($.NSSecureTextField)) throw Error('invalid replacement');
+            replacement.fields.EGRESS_MODE.selectItemAtIndex(0);
+            const direct = readForm(replacement.fields);
+            if (fieldError(direct) !== null || !matches(direct, Object.assign({}, network,
+                {EGRESS_MODE: 'direct', EGRESS_SERVER_IP: '', SS_PASSWORD: ''}))) throw Error('invalid direct exit');
             const values = readForm(form.fields);
             if (!form.fields.SS_PASSWORD.isKindOfClass($.NSSecureTextField)) throw Error('not secure');
-            if (fieldError(values) !== null || Object.keys(values).length !== 7) throw Error('invalid form');
+            if (fieldError(values) !== null || !matches(values, expected)) throw Error('invalid form');
             for (const [name, bad] of [['EGRESS_SERVER_IP', 'host'], ['EGRESS_SERVER_PORT', '53'],
                 ['SS_PASSWORD', 'invalid'], ['EXPECTED_EGRESS_IP', '192.0.2.999'], ['DNS_UPSTREAM_IP', ''],
                 ['DNS_UPSTREAM_PORT', '65536'], ['SANDBOX_TZ', 'Invalid/Zone']]) {

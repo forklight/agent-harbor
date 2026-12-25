@@ -88,11 +88,11 @@ def prepare(root,config_only=False,data=None,target=None):
         (public / 'chrome-downloads.json').write_text(
             json.dumps({'DefaultDownloadDirectory': str(downloads)}) + '\n'
         )
-        for src in [root/'apps.lock.json',root/'claude-update.lock.json',root/'policies/chrome-managed.json']:
+        for src in [root/'apps.lock.json',root/'claude-update.lock.json',root/'devtools.lock.json',root/'policies/chrome-managed.json']:
             shutil.copy2(src,public/src.name)
         shutil.copy2(root/'seed/home/.local/share/applications/claude-pa.desktop',public/'claude-pa.desktop')
         lib=data/'.local/lib/sandbox';lib.mkdir(parents=True,exist_ok=True)
-        for name in ['install-proot-app.py', 'install-secret-service.sh', 'update-claude.py']:
+        for name in ['install-proot-app.py', 'install-secret-service.sh', 'update-claude.py', 'install-devtools.py']:
             shutil.copy2(root/'tools'/name,lib/name)
         for p in (data/'.local/bin').iterdir():p.chmod(0o755)
         for name in ['svc-de-run', 'svc-selkies-run', 'svc-pulseaudio-run']:

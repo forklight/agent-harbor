@@ -40,7 +40,7 @@
 
 ## 桌面操作预览
 
-从底栏 **0: Harbor** 进入[控制中心](docs/DESKTOP-CONTROLS.md)。无需先添加账号。Applications 安装、打开和更新应用，Credentials 管理凭证，Networks 检测当前出口、保存网络草稿，System 打开终端和查看最近任务日志。保存或标记首选网络不会切换出口。Selkies 侧栏的 **Harbor actions** 仍可作为备用入口。
+从底栏 **0: Harbor** 进入[控制中心](docs/DESKTOP-CONTROLS.md)，无需先添加账号。amd64 Webtop 的 Applications 管理应用、共享开发工具和独立 Chrome 档案，Credentials 管理凭证，System 打开终端和查看最近任务日志。所有应用和档案共用一个出口、DNS 策略和防火墙。Networks 可标记首选出口，只有管理员停机确认后才能切换整个受管环境。Selkies 侧栏仍可作为备用入口。
 
 Harbor 默认折叠，浏览器会记住展开状态。关闭 Selkies 侧边栏后，Harbor 一起隐藏，桌面不保留额外悬浮按钮。
 

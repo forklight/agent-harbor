@@ -2,4 +2,8 @@
 # The PRoot Apps host socket consumes one bash command per line.
 # Preserve each argument as data, including OAuth query strings and quotes.
 set -euo pipefail
+if [[ $# == 1 && ( $1 == https://* || $1 == http://* ) && -f /config/.harbor-accounts/browsers.json ]]; then
+  printf '/config/.local/bin/harbor-accounts browser link claude %q\n' "$1" | nc -w 5 -N -U /system.socket
+  exit
+fi
 { printf 'xdg-open'; printf ' %q' "$@"; printf '\n'; } | nc -w 5 -N -U /system.socket

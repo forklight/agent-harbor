@@ -12,8 +12,10 @@ import threading
 import time
 
 from accounts import AccountError, Accounts, private_file, write_private
+from browser_profiles import Browsers, DEFAULT, SOURCES
 import manage
 import networks
+from toolchain import Toolchain, TOOLS
 
 sys.path.insert(0, '/opt/agent-harbor/notifications')
 try:
@@ -25,6 +27,8 @@ except ImportError:
 PAGES = {'overview': 'Overview', 'applications': 'Applications', 'gpt': 'Credentials',
          'networks': 'Networks', 'system': 'System'}
 CONFIRMATIONS = {
+    'install-codex': 'Verify and link the pinned Codex CLI for this desktop and installed Claude layer? No login is performed.',
+    'install-languages': 'Install the pinned Python, Node.js and uv tools through the current workspace proxy?',
     'install-chrome': 'Install the pinned Chrome app in this workspace?',
     'install-claude': 'Install the pinned Claude app and its keyring components?',
     'setup-keyring': 'Install keyring components inside Claude? Quit Claude first.',
@@ -142,6 +146,8 @@ def box(*children, vertical=False, gap=10, style='row'):
 class Panel:
     def __init__(self, accounts):
         self.accounts = accounts
+        self.browsers = Browsers(accounts.home)
+        self.tools = Toolchain(accounts.home)
         self.native = os.environ.get('HARBOR_NATIVE_APPS') == 'arm64'
         self.networks = networks.Networks(accounts.root)
         self.probing = False
@@ -315,6 +321,8 @@ class Panel:
         self.text('Agent Harbor', 114, 18, 'brand', height=40)
         self.surface('line', 300, 26, 1, 24)
         selected = 'gpt' if self.page in ('claude', 'keys') else self.page
+        if self.page in ('profiles', 'tools'):
+            selected = 'applications'
         for index, (page, title) in enumerate(PAGES.items()):
             left = 318 + index * 142
             tab = self.control(title, lambda target=page: self.navigate(target), left, 18, 134, 'navlink')
@@ -393,6 +401,8 @@ class Panel:
         self.action_button('Open' if can_open else 'Install', action, left + 24, top + 110, 124, enabled, 'primary')
         if name == 'claude' and not self.native:
             self.control('Sign-in', lambda: self.navigate('claude'), left + 160, top + 110, 110)
+        if name == 'chrome' and not self.native:
+            self.control('Profiles', lambda: self.navigate('profiles'), left + 160, top + 110, 110)
 
     def activity(self, top):
         current = self.state['desktop']
@@ -413,7 +423,9 @@ class Panel:
         if self.native:
             intro = 'Connect the native launcher to open applications. Sign in from each application.'
         elif not overview:
-            intro = 'Installation and updates use the current workspace network. Closing this page does not stop a job.'
+            intro = 'All apps and browser profiles use one environment exit. Jobs continue when you leave.'
+            self.control('Browser profiles', lambda: self.navigate('profiles'), 905, 109, 196, 'outline', 'window')
+            self.control('Toolchain', lambda: self.navigate('tools'), 1116, 109, 180, 'primary', 'keyboard')
         self.text(intro, 65, 158, 'sub')
         for index, name in enumerate(('chrome', 'claude', 'chatgpt')):
             self.application(name, 64 + 416 * index, 214, 400)
@@ -474,6 +486,107 @@ class Panel:
             self.text('Claude Code  ·  ' + current['claude_code_version'], 946, 482, 'muted', 318)
             self.action_button('Update Claude Code', 'update-claude-code', 946, 532, 226)
 
+    def tools_page(self):
+        self.text('Toolchain', 64, 106, 'title', height=48)
+        self.text('Persistent tools · shared project directory /config/projects · one network for all commands', 64, 162, 'sub')
+        self.action_button('Open terminal', 'open-terminal', 1100, 114, 196, style='primary')
+        self.surface('card', 64, 214, 1232, 346)
+        for left, title in [(94, 'Tool'), (416, 'Managed version'), (774, 'Desktop entry'), (1010, 'Claude link')]:
+            self.text(title, left, 236, 'muted')
+        for index, (name, title) in enumerate(TOOLS.items()):
+            item = self.state['tools'][name]
+            top = 278 + index * 54
+            self.surface('line', 94, top - 10, 1170, 1)
+            self.text(title, 94, top, 'section', height=32)
+            self.text(item['version'] or '—', 416, top + 4, 'body', 330)
+            for left, key in ((774, 'installed'), (1010, 'shared')):
+                self.text('Available' if item[key] else 'Not linked', left, top + 4, 'success' if item[key] else 'muted')
+        self.action_button('Install / link Codex', 'install-codex', 66, 582, 210)
+        self.action_button('Install Python + Node', 'install-languages', 290, 582, 232)
+        self.control('Setup help', self.tool_help, 548, 582, 156, 'plain', 'info')
+        self.activity(650)
+
+    def tool_help(self):
+        self.prompt('Shared developer tools', box(
+            label('Codex uses the local ChatGPT bundle or the pinned executable at'),
+            label('/config/.local/share/sandbox/codex', 'bold'),
+            label('Start the GPT gateway in Credentials before using Codex.'),
+            label('Claude Code is managed by its own installer. Updates are in Applications.'),
+            label('Claude link checks explicit links in the app layer, not inherited PATH.'),
+            label('Use project virtual environments for separate dependencies.'), vertical=True), None)
+
+    def browser_change(self, action, **fields):
+        try:
+            self.browsers.change(action, **fields)
+        except AccountError as error:
+            self.prompt('Profile not changed', label(str(error)), None)
+        except (ValueError, TypeError, OSError, KeyError, AttributeError):
+            self.prompt('Profile not changed', label('Check the private registry and permissions.'), None)
+        self.refresh()
+
+    def edit_browser(self, identity=None):
+        entry = Gtk.Entry(width_chars=34, max_length=40)
+        if identity:
+            entry.set_text(self.state['profiles']['names'][identity])
+        if self.prompt('Rename profile' if identity else 'New browser profile',
+                       box(label('Display name'), entry, label('Separate cookies · shared downloads and network', 'muted'),
+                           vertical=True), 'Save'):
+            self.browser_change('rename' if identity else 'create', identity=identity, name=entry.get_text())
+
+    def forget_browser(self, identity):
+        if self.prompt('Remove from list', label('Existing browser data and open windows will not be deleted.'), 'Remove', True):
+            self.browser_change('forget', identity=identity)
+
+    def open_browser(self, identity):
+        try:
+            command = self.browsers.command(identity)
+            controls.i3('workspace number 1')
+            manage.detached(command)
+        except (AccountError, OSError, KeyError, ValueError, TypeError, RuntimeError, subprocess.SubprocessError):
+            self.prompt('Launch not confirmed', label('Check Chrome and the selected profile. No alternate profile was opened.'), None)
+
+    def bind_browser(self, source):
+        state = self.state['profiles']
+        choice = Gtk.ComboBoxText()
+        choice.append(DEFAULT, 'Default')
+        for identity, name in state['names'].items():
+            choice.append(identity, name)
+        choice.set_active_id(state['bindings'][source])
+        message = ('Applies to HTTP links from the updated Claude launcher.' if source == 'claude' else
+                   'Only for clients using the Harbor link command, not external containers.')
+        if self.prompt('Open links with', box(label(message), choice, vertical=True), 'Save'):
+            self.browser_change('bind', identity=choice.get_active_id(), source=source)
+
+    def profiles_page(self):
+        store = self.state['profiles']
+        self.text('Browser profiles', 64, 106, 'title', height=48)
+        self.text('Independent Chrome cookies and sign-in. Files, desktop user and network are shared.', 65, 162, 'sub')
+        if store is None:
+            self.text('Cannot read the browser registry. Check file permissions before opening a profile.', 65, 240, 'warning')
+            return
+        self.control('New profile', self.edit_browser, 1116, 114, 180, 'primary', 'plus')
+        names = {DEFAULT: 'Default', **store['names']}
+        for index, source in enumerate(SOURCES):
+            left = 64 + index * 626
+            self.surface('dark', left, 210, 606, 132)
+            self.text('Claude · browser links' if source == 'claude' else 'ChatGPT · Harbor links only', left + 30, 230, 'light')
+            self.text(names[store['bindings'][source]], left + 30, 270, 'white-title', 360, 40)
+            self.control('Change', lambda key=source: self.bind_browser(key), left + 444, 258, 130, 'secondary')
+        current = self.state['desktop']
+        chrome = current and current['apps']['chrome']
+        ready = current and current['desktop_ready'] and chrome['installed'] and not chrome.get('first_run') and not current['busy']
+        self.text('Open in workspace 1' if ready else 'Install Chrome or wait for the current operation to finish.', 65, 370, 'muted')
+        for index, (identity, name) in enumerate(names.items()):
+            top = 418 + 106 * index
+            self.surface('card', 64, top, 1232, 94)
+            self.text(name, 94, top + 18, 'section', 610, 34)
+            self.text('Original Chrome data' if identity == DEFAULT else 'Persistent · separate user data', 94, top + 52, 'muted')
+            if identity != DEFAULT:
+                self.control('Rename', lambda key=identity: self.edit_browser(key), 862, top + 27, 112)
+                self.control('Remove', lambda key=identity: self.forget_browser(key), 986, top + 27, 112).set_sensitive(
+                    identity not in store['bindings'].values())
+            self.control('Open', lambda key=identity: self.open_browser(key), 1116, top + 27, 148, 'primary', 'arrow').set_sensitive(bool(ready))
+
     def system_page(self):
         self.text('System', 64, 106, 'title', height=48)
         self.action_button('Open terminal', 'open-terminal', 1100, 112, 192, style='primary')
@@ -531,7 +644,7 @@ class Panel:
                       field('dns', 'DNS IPv4', os.environ.get('HARBOR_DNS_IP', '')),
                       field('dns_port', 'DNS TCP port', os.environ.get('HARBOR_DNS_PORT', '53')),
                       field('expected', 'Expected IPv4 (optional)'),
-                      label('Draft only. Saving does not change the workspace network.', 'muted'),
+                      label('Saving does not switch the live environment exit.', 'muted'),
                       label('Keys are stored unencrypted in your private workspace file.', 'muted'), vertical=True)
         while self.prompt('Edit network' if identity else 'Add network', content, 'Save profile'):
             fields = {name: entry.get_text().strip() for name, entry in entries.items()
@@ -570,10 +683,10 @@ class Panel:
     def networks_page(self):
         store = self.state['networks']
         self.text('Networks', 64, 106, 'title', height=48)
-        self.text('One workspace exit for all apps. Saved profiles do not change live traffic.', 65, 158, 'sub')
+        self.text('One environment exit for every app, CLI and browser profile. No automatic fallback.', 65, 158, 'sub')
         self.control('Add network', self.edit_network, 1114, 115, 180, 'primary', 'plus').set_sensitive(store is not None)
         self.surface('dark', 64, 216, 1232, 178)
-        self.text('Workspace default', 94, 240, 'light')
+        self.text('Current environment exit', 94, 240, 'light')
         self.text(self.mode, 94, 270, 'white-title', height=42)
         dns = os.environ.get('HARBOR_DNS_IP')
         resolver = f'{dns}:{os.environ.get("HARBOR_DNS_PORT", "53")}' if dns else 'Managed by deployment'
@@ -583,8 +696,8 @@ class Panel:
         self.text('HTTPS via workspace proxy  ·  api.ipify.org', 566, 330, 'light')
         self.control('Test connection', self.check_network, 1080, 284, 184, 'secondary', 'network').set_sensitive(not self.probing)
         self.text('Saved profiles', 65, 428, 'section', height=34)
-        self.text('Preferred is a planning choice only. Applying an exit requires a separate deployment change.',
-                  65, 470, 'muted')
+        self.text('Preferred is not active until an administrator confirms a stopped environment switch.', 65, 470, 'muted')
+        self.control('Switch instructions', self.network_help, 1080, 444, 210, 'outline', 'info')
         if store is None:
             self.text('Cannot read private network profiles. Check the file format and permissions.', 65, 532, 'warning')
             return
@@ -597,7 +710,7 @@ class Panel:
             preferred = identity == store['preferred']
             self.surface('card', 64, top, 1232, 100)
             self.text(record['name'], 94, top + 16, 'section', 350, 34)
-            self.text(networks.MODES[record['mode']] + '  ·  Not applied', 94, top + 54, 'muted')
+            self.text(networks.MODES[record['mode']] + '  ·  Saved', 94, top + 54, 'muted')
             self.text('DNS  ·  ' + record['dns'] + ':' + record['dns_port'], 474, top + 20, 'bold', 330)
             self.text('Expected exit  ·  ' + (record['expected'] or 'Any public IPv4'), 474, top + 54, 'muted', 330)
             self.control('Preferred' if preferred else 'Set preferred',
@@ -606,6 +719,17 @@ class Panel:
             self.control('Edit', lambda target=identity: self.edit_network(target), 1020, top + 30, 104)
             self.control('Delete', lambda target=identity, name=record['name']: self.remove_network(target, name),
                          1136, top + 30, 120).set_sensitive(not preferred)
+
+    def network_help(self):
+        self.prompt('Switch the entire environment', box(
+            label('All apps share one exit. Changing it stops running tasks.'),
+            label('1. Select a preferred profile, save your work and make a private backup.'),
+            label('2. On a managed Linux amd64 host, the administrator runs:'),
+            label('./harbor stop', 'bold'),
+            label('python3 tools/change_egress.py apply-preferred', 'bold'),
+            label('3. Verify the target before confirming. Reconnect and test the exit.'),
+            label('External app containers must be detached first. No automatic fallback.'),
+            label('On native ARM64 use the host launcher instead.', 'muted'), vertical=True), None)
 
     def actions(self, source, entry, provider):
         menu = Gtk.Menu()
@@ -832,9 +956,16 @@ class Panel:
     def refresh(self):
         if self.dialog or (self.menu and self.menu.get_visible()) or (self.setup and self.state is not None):
             return True
-        state = manage.snapshot(self.accounts) if self.page not in ('applications', 'networks', 'system') else {}
-        if self.page in ('overview', 'applications', 'system'):
+        state = manage.snapshot(self.accounts) if self.page in ('overview', 'gpt', 'claude', 'keys') else {}
+        if self.page in ('overview', 'applications', 'system', 'profiles', 'tools'):
             state['desktop'] = app_status()
+        if self.page == 'tools':
+            state['tools'] = self.tools.describe()
+        if self.page == 'profiles':
+            try:
+                state['profiles'] = self.browsers.read()
+            except (OSError, ValueError, TypeError, AttributeError, KeyError, AccountError):
+                state['profiles'] = None
         if self.page in ('overview', 'networks'):
             state['probe'] = self.probe_message
         if self.page == 'networks':
@@ -852,6 +983,10 @@ class Panel:
         self.header()
         if self.page in ('overview', 'applications'):
             self.home_page()
+        elif self.page == 'tools':
+            self.tools_page()
+        elif self.page == 'profiles':
+            self.profiles_page()
         elif self.page == 'networks':
             self.networks_page()
         elif self.page == 'system':

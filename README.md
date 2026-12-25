@@ -55,7 +55,7 @@ Egress mode, proxy server, DNS resolver and timezone are deployment parameters. 
 
 ## Desktop controls
 
-Start in **0: Harbor** on the bottom workspace bar. The [Control Center](docs/DESKTOP-CONTROLS.md) opens even without accounts. Use Applications to install or open apps, Credentials for provider settings, Networks to check the current exit and save draft profiles, and System for the terminal and latest job log. Saving or preferring a profile never changes the running network. The sidebar remains available as a fallback.
+Start in **0: Harbor** on the bottom workspace bar. The [Control Center](docs/DESKTOP-CONTROLS.md) opens even without accounts. On amd64 Webtop, Applications manages shared developer tools and separate Chrome profiles. Use Credentials for provider settings and System for the terminal and latest job log. All apps and profiles share one exit, DNS policy and firewall. Networks can save a preferred exit; only an administrator can apply it after stopping the managed environment. The sidebar remains available as a fallback.
 
 Open the Selkies sidebar and expand **Harbor** to open Claude, the browser and a terminal, switch workspaces, and see install status and logs. Apps that are not installed show an install button. Before updating Claude, quit it normally; the panel verifies the package, takes a backup, and updates to the version pinned in this repository.
 

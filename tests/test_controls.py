@@ -103,6 +103,19 @@ class ApplicationCommands(unittest.TestCase):
             CONTROLS.perform('open-browser')
             self.assertEqual(events[2:], ['[class="^Google-chrome$"] focus'])
 
+    def test_open_chrome_does_not_focus_an_arbitrary_named_profile(self):
+        current = {'apps': {'chrome': {'installed': True, 'recovery': False}}}
+        with tempfile.TemporaryDirectory() as temp, patch.object(CONTROLS, 'HOME', Path(temp)), \
+                patch.object(CONTROLS, 'native_apps', return_value=False), patch.object(CONTROLS, 'i3') as ipc, \
+                patch.object(CONTROLS, 'tree', return_value={'Google-chrome'}), patch.object(CONTROLS, 'status', return_value=current):
+            CONTROLS.perform('open-browser')
+            ipc.assert_called_once_with('[class="^Google-chrome$"] focus')
+            registry = Path(temp) / '.harbor-accounts/browsers.json'
+            registry.parent.mkdir()
+            registry.touch()
+            CONTROLS.perform('open-browser')
+            ipc.assert_called_with('workspace number 1; exec --no-startup-id /config/.local/bin/sandbox-browser')
+
     def test_native_desktop_only_focuses_existing_app(self):
         current = {'apps': {'claude': {'running': True, 'installed': False}}}
         with patch.dict(os.environ, {'HARBOR_NATIVE_APPS': 'arm64'}), patch.object(CONTROLS, 'i3') as ipc, \
@@ -486,7 +499,7 @@ class HelperInstallation(unittest.TestCase):
             self.assertEqual((bins / 'sandbox-launcher').read_text(), 'launcher')
             self.assertTrue(os.access(bins / 'harbor-accounts', os.X_OK))
             self.assertTrue((home / '.local/lib/harbor-accounts/manage.py').is_file())
-            for asset in ('panel.py', 'panel.css', 'networks.py'):
+            for asset in ('panel.py', 'panel.css', 'networks.py', 'toolchain.py', 'browser_profiles.py'):
                 self.assertTrue((home / '.local/lib/harbor-accounts' / asset).is_file())
             for name in ('apps.lock.json', 'chrome-managed.json', 'claude-pa.desktop'):
                 self.assertTrue((home / '.local/share/sandbox' / name).is_file())
@@ -532,6 +545,8 @@ class ApiBoundary(unittest.TestCase):
                     ({'X-Harbor-Action': '1', 'Sec-Fetch-Site': 'cross-site'}, None, False),
                     ({'X-Harbor-Action': '1'}, None, True),
                     ({'X-Harbor-Action': '1'}, {'action': 'exec arbitrary'}, False),
+                    ({'X-Harbor-Action': '1'}, {'action': 'install-codex'}, False),
+                    ({'X-Harbor-Action': '1'}, {'action': 'install-languages'}, False),
                     ({'X-Harbor-Action': '1'}, {'action': 'open-terminal', 'command': 'id'}, False)]:
                 viewer[0] = is_viewer
                 with self.assertRaises(HttpError):

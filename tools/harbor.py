@@ -398,8 +398,8 @@ def deploy(args, report):
     if command == 'status':
         report['services'] = {name: states.get(name, 'absent') for name in SERVICES}
         report['rollback_pending'] = rollback.pending(ROOT).exists()
+        report['egress_change'] = egress_state()
         if native:
-            report['egress_change'] = egress_state()
             report['last_failures'] = launch_result.read(ROOT / '.harbor')
             from native_session import session_status
             report['native_apps'] = {
