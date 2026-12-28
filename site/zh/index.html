@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agent Harbor — 在自己的电脑上运行隔离的 AI 工作桌面</title>
-  <meta name="description" content="Agent Harbor 在你的 Mac 或 Windows 电脑上运行一个隔离的 Linux 桌面，通过浏览器访问。自带独立 Chrome，流量只走你自己的代理，代理断开即阻断。MIT 开源。">
-  <meta property="og:title" content="Agent Harbor">
-  <meta property="og:description" content="在自己的电脑上运行隔离的 AI 工作桌面。MIT 开源。">
+  <title>Agent Harbor — 自己掌控的 AI 工作空间</title>
+  <meta name="description" content="在自己的电脑上运行常驻的 Linux 桌面，通过浏览器管理 AI 应用、Chrome 档案、开发工具和网络连接。默认直连，可选 Shadowsocks 代理。MIT 开源。">
+  <meta property="og:title" content="Agent Harbor — 自己掌控的 AI 工作空间">
+  <meta property="og:description" content="在自己的电脑上运行常驻的 Linux 桌面，通过浏览器管理 AI 应用、Chrome 档案、开发工具和网络连接。默认直连，可选 Shadowsocks 代理。MIT 开源。">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://harbor.stillmatrix.dev/assets/demo-poster.jpg">
   <link rel="canonical" href="https://harbor.stillmatrix.dev/zh/">
@@ -49,8 +49,8 @@
 <section class="hero">
   <div class="wrap">
     <p class="eyebrow"><i aria-hidden="true"></i>开源 · MIT · 实验阶段</p>
-    <h1>给 <em>AI 智能体</em><br>一台隔离的桌面</h1>
-    <p class="lead">在你自己的 Mac 或 Windows 电脑上运行一个常驻的 Linux 桌面，用浏览器标签页打开。智能体有自己的 Chrome、文件和账号。代理断开时网络被阻断，不会绕过。</p>
+    <h1>给 AI 智能体一个<br><em>你掌控的工作空间</em></h1>
+    <p class="lead">在自己的电脑上运行 Linux 桌面，从浏览器打开。智能体有自己的应用、文件和登录状态。只要主机保持唤醒、桌面仍在运行，关掉标签页，任务也会继续。</p>
     <p class="actions">
       <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">开始使用</a>
       <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">让智能体帮你安装</a>
@@ -61,14 +61,65 @@
         <div class="browser-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">https://localhost:3001</span></div>
         <video class="demo" data-demo src="../assets/demo.mp4" poster="../assets/demo-poster.jpg" width="1600" height="1000" muted loop playsinline preload="metadata" aria-label="21 秒真实录屏：工作区 Chrome、Claude Desktop 回答提示词、关闭并重新打开桌面后回到同一对话，以及直连超时"></video>
       </div>
-      <figcaption>本地工作区的真实录屏，使用测试账号和合成数据。字幕为后期添加，等待时间已剪去。</figcaption>
+      <figcaption>本地工作区的真实录屏，使用测试账号和合成数据。字幕为后期添加，等待时间已剪去。 <a href="#control-center">体验新版控制中心 ↓</a></figcaption>
     </figure>
   </div>
 </section>
 
 <section id="scenes">
   <div class="wrap">
-    <article class="scene" id="persist">
+    <article class="scene" id="control-center">
+      <div class="scene-copy">
+        <h2 class="big">一个控制中心，管理整个工作空间。</h2>
+        <p class="sub">从桌面底栏打开 <b>0: Harbor</b>。不用先填凭证，就能安装 Chrome、检查 Claude Desktop 更新，或打开终端进入项目目录。</p>
+        <p class="sub">示意以 Linux amd64 Webtop 为例。Apple Silicon 使用应用内登录，不提供 Credentials 页面。</p>
+        <a class="more tone-focus" href="https://github.com/forklight/agent-harbor/blob/main/docs/DESKTOP-CONTROLS.md">控制中心指南 →</a>
+      </div>
+      <div class="panel">
+        <div class="mock preview">
+          <div class="mock-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b>0: Harbor</b><span class="sample">交互示意</span></div>
+          <div class="preview-tabs" role="tablist" aria-label="控制中心示意" hidden>
+            <button type="button" class="tone-focus" role="tab" id="tour-0" aria-controls="tour-0-panel" aria-selected="true">Overview</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-1" aria-controls="tour-1-panel" aria-selected="false">Applications</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-2" aria-controls="tour-2-panel" aria-selected="false">Credentials</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-3" aria-controls="tour-3-panel" aria-selected="false">Networks</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-4" aria-controls="tour-4-panel" aria-selected="false">System</button>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-0-panel" aria-labelledby="tour-0" tabindex="0">
+            <h3>Overview</h3>
+              <div class="rowline"><span>Applications</span><strong>Chrome · Claude</strong></div>
+              <div class="rowline"><span>Browser profiles</span><strong>3</strong></div>
+              <div class="rowline"><span>Network</span><strong>Direct</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-1-panel" aria-labelledby="tour-1" tabindex="0">
+            <h3>Applications</h3>
+              <div class="rowline"><span>Chrome</span><strong>运行中</strong></div>
+              <div class="rowline"><span>Claude Desktop</span><strong>有可用更新</strong></div>
+              <div class="rowline"><span>Toolchain</span><strong>Python · Node.js · uv</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-2-panel" aria-labelledby="tour-2" tabindex="0">
+            <h3>Credentials</h3>
+              <div class="rowline"><span>GPT</span><strong>已固定 · Dev</strong></div>
+              <div class="rowline"><span>Codex OAuth</span><strong>可选适配器</strong></div>
+              <div class="rowline"><span>Claude Desktop</span><strong>Official only</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-3-panel" aria-labelledby="tour-3" tabindex="0">
+            <h3>Networks</h3>
+              <div class="rowline"><span>当前出口</span><strong>Direct</strong></div>
+              <div class="rowline"><span>首选配置</span><strong>Shadowsocks-2022</strong></div>
+              <div class="rowline"><span>应用更改</span><strong>需管理员停机确认</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-4-panel" aria-labelledby="tour-4" tabindex="0">
+            <h3>System</h3>
+              <div class="rowline"><span>Terminal</span><strong>/config/projects</strong></div>
+              <div class="rowline"><span>14:08</span><strong>已安装 Chrome</strong></div>
+              <div class="rowline"><span>14:12</span><strong>已检查更新</strong></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="scene flip" id="persist">
       <div class="scene-copy">
         <h2 class="big">关掉标签页，任务照跑。</h2>
         <p class="sub">断开只是停止画面传输。只要主机醒着，智能体、终端和下载都会继续运行。</p>
@@ -95,20 +146,85 @@
       </div>
     </article>
 
-    <article class="scene flip" id="network">
+    <article class="scene" id="chrome">
       <div class="scene-copy">
-        <h2 class="big">代理断了，网络就断。</h2>
-        <p class="sub">选择 Shadowsocks 出口时，应用只能连到你配置的代理，DNS 也走隧道。代理失败时流量直接停止，不会回退到你自己的网络。也可选直连出口：使用本机网络，但桌面访问不到局域网和宿主机。</p>
+        <h2 class="big">同一个网站，保留不同登录。</h2>
+        <p class="sub">在 <b>Applications → Browser profiles</b> 为不同项目创建 Chrome 档案。同一个网站可以同时登录不同账号，无需来回退出，也不会带入主机浏览器的数据。</p>
         <ul class="points">
-          <li>三个容器共享同一个防火墙网络命名空间</li>
-          <li>拒绝 IPv6 和直连 DNS</li>
-          <li>桌面只监听 127.0.0.1</li>
+          <li>每个档案单独保存 Cookie 和登录状态</li>
+          <li>邮箱验证和双重认证由你完成</li>
+          <li>共用下载目录、桌面用户和网络出口，不是系统级隔离</li>
         </ul>
+      </div>
+      <div class="panel">
+        <div class="mock preview">
+          <div class="mock-bar"><b>Browser profiles</b><span class="sample">示意 · amd64</span></div>
+          <div class="preview-tabs" role="tablist" aria-label="Chrome 档案示意" hidden>
+            <button type="button" class="tone-focus" role="tab" id="profile-0" aria-controls="profile-0-panel" aria-selected="true">Personal</button>
+            <button type="button" class="tone-focus" role="tab" id="profile-1" aria-controls="profile-1-panel" aria-selected="false">Dev</button>
+            <button type="button" class="tone-focus" role="tab" id="profile-2" aria-controls="profile-2-panel" aria-selected="false">Research</button>
+          </div>
+          <div class="preview-body" role="tabpanel" id="profile-0-panel" aria-labelledby="profile-0" tabindex="0">
+            <h3>Personal</h3>
+              <div class="rowline"><span>网站</span><strong>app.example.com</strong></div>
+              <div class="rowline"><span>登录身份</span><strong>alex@example.com</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="profile-1-panel" aria-labelledby="profile-1" tabindex="0">
+            <h3>Dev</h3>
+              <div class="rowline"><span>网站</span><strong>app.example.com</strong></div>
+              <div class="rowline"><span>登录身份</span><strong>dev@example.com</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="profile-2-panel" aria-labelledby="profile-2" tabindex="0">
+            <h3>Research</h3>
+              <div class="rowline"><span>网站</span><strong>app.example.com</strong></div>
+              <div class="rowline"><span>登录身份</span><strong>lab@example.com</strong></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="scene flip" id="credentials">
+      <div class="scene-copy">
+        <h2 class="big">分别管理 GPT 凭证和 Claude 登录。</h2>
+        <p class="sub">在 Linux amd64 Webtop 上，可固定一份 GPT 凭证，或让新会话轮换使用权限相同的凭证。Codex OAuth 需要可选适配器。Claude Desktop 仍用官方登录，其他客户端可单独配置 API 密钥。</p>
+        <a class="more tone-focus" href="https://github.com/forklight/agent-harbor/blob/main/docs/ACCOUNTS.md">凭证存储与权限说明 →</a>
+      </div>
+      <div class="panel">
+        <div class="mock preview">
+          <div class="mock-bar"><b>Credentials</b><span class="sample">示意</span></div>
+          <div class="preview-body">
+            <h3>GPT</h3>
+              <div class="rowline"><span>Dev · API key</span><strong>已固定</strong></div>
+              <div class="rowline"><span>Test · API key</span><strong>可用</strong></div>
+            <h3>Claude Desktop</h3>
+              <div class="rowline"><span>Connection settings</span><strong>Official only</strong></div>
+          </div>
+        </div>
+        <p class="mock-note">切换 Chrome 档案不会自动切换应用凭证。</p>
+      </div>
+    </article>
+
+    <article class="scene" id="network">
+      <div class="scene-copy">
+        <h2 class="big">由你决定工作空间如何联网。</h2>
+        <p class="sub">所有应用和档案共用一个出口。标记首选配置不会立即切换。向导管理的 Linux amd64 环境需要管理员停机确认才能切换，运行中的任务会中断。</p>
         <a class="more tone-focus" href="#rules">查看全部规则 →</a>
       </div>
       <div class="panel">
         <div class="mock">
-          <div class="mock-body">
+          <div class="preview-tabs" role="tablist" aria-label="出口模式示意" hidden>
+            <button type="button" class="tone-focus" role="tab" id="mode-0" aria-controls="mode-0-panel" aria-selected="true">直连 · 默认</button>
+            <button type="button" class="tone-focus" role="tab" id="mode-1" aria-controls="mode-1-panel" aria-selected="false">Shadowsocks-2022</button>
+          </div>
+          <div class="preview-body" role="tabpanel" id="mode-0-panel" aria-labelledby="mode-0" tabindex="0">
+            <h3>直连 · 默认</h3>
+              <div class="rowline"><span>公网 IPv4 TCP</span><strong>允许</strong></div>
+              <div class="rowline"><span>宿主机和私有网络</span><strong>阻断</strong></div>
+              <div class="rowline"><span>DNS</span><strong>仅指定解析器</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="mode-1-panel" aria-labelledby="mode-1" tabindex="0">
+            <h3>Shadowsocks-2022</h3>
+            <p>使用自备代理，DNS 经隧道解析。代理断开时流量被阻断，不回退直连。</p>
             <div class="route" aria-hidden="true">
               <div class="node">应用<small>Chrome、Claude</small></div>
               <div class="node">防火墙<small>共享命名空间</small></div>
@@ -122,31 +238,7 @@
             </div>
           </div>
         </div>
-        <p class="mock-note">防火墙规则示意。实际部署中由 <code>./harbor doctor --runtime</code> 检查。</p>
-      </div>
-    </article>
-
-    <article class="scene" id="chrome">
-      <div class="scene-copy">
-        <h2 class="big">独立的 Chrome。</h2>
-        <p class="sub">在工作区里完成登录、邮箱验证和 OAuth 跳转。主机浏览器的配置不会被带进来。</p>
-        <ul class="points">
-          <li>固定 Chrome 版本，可离线安装</li>
-          <li>不带主机的 Cookie、密码和扩展</li>
-          <li>验证码由你输入，智能体不读你的邮箱</li>
-        </ul>
-      </div>
-      <div class="panel" aria-hidden="true">
-        <div class="mock">
-          <div class="mock-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">accounts.example.com</span></div>
-          <div class="signin">
-            <span class="avatar"></span>
-            <h4>登录</h4>
-            <span class="field">you@example.com</span>
-            <span class="fake-btn">下一步</span>
-          </div>
-        </div>
-        <div class="badges"><span>独立配置</span><span>固定版本</span><span>只走代理</span></div>
+        <p class="mock-note">仅为示意。实际部署请运行 <code>./harbor doctor --runtime</code> 检查。</p>
       </div>
     </article>
 
@@ -218,16 +310,17 @@
         </div></div>
       </article>
       <article class="cell">
-        <div class="cell-head"><h3>智能体可读的 CLI</h3><p>每个命令都有 JSON 输出、稳定的错误码和恢复提示。</p></div>
-        <div class="cell-art" aria-hidden="true"><div class="mock mini-term"><span class="k">$ ./harbor status --json</span>
-{"command": "status", "ok": true,
- "services": { … }}</div></div>
+        <div class="cell-head"><h3>共享开发工具</h3><p>在 amd64 Webtop 安装 Python、Node.js 和 uv，链接受支持的本地 Codex 版本。</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock">
+          <div class="rowline"><span>Python · Node.js · uv</span><small>Install</small></div>
+          <div class="rowline"><span>Codex</span><small>Link</small></div>
+        </div></div>
       </article>
       <article class="cell">
-        <div class="cell-head"><h3>可选 GPU</h3><p>通过 CDI 直通 NVIDIA 显卡，并做 CUDA 计算检查。</p></div>
+        <div class="cell-head"><h3>Claude Desktop 更新</h3><p>在 amd64 PRoot 桌面检查更新、暂停或继续下载。保存工作后再退出应用并更新。</p></div>
         <div class="cell-art" aria-hidden="true"><div class="mock">
-          <div class="rowline"><span>GPU</span><small>CDI 直通</small></div>
-          <div class="rowline"><span>CUDA 检查</span><small><span class="ok-dot"></span>通过</small></div>
+          <div class="rowline"><span>Claude Desktop</span><small>下载中</small></div>
+          <div class="rowline"><span>68%</span><small>Pause download</small></div>
         </div></div>
       </article>
     </div>
@@ -311,7 +404,7 @@ sudo -v
             </li>
             <li>桌面初始化完成后，运行 <code>./harbor doctor --local</code>，再运行 <code>./harbor app install-chrome</code>。</li>
             <li>桌面只监听 <code>127.0.0.1:3001</code>。通过 SSH 隧道（<code>ssh -N -L 127.0.0.1:3001:127.0.0.1:3001 you@host</code>，然后打开 <code>https://localhost:3001/</code>）或私有的 Tailscale Serve 访问。不要公开端口，也不要用 Funnel。</li>
-            <li>从 Harbor 侧栏打开 Chrome，自己完成登录。</li>
+            <li>从 <b>0: Harbor → Applications</b> 或 Harbor 侧栏打开 Chrome，自己完成登录。</li>
           </ol>
           <p class="note">镜像仓库连不上？可以离线安装镜像。<a href="https://github.com/forklight/agent-harbor/blob/main/docs/INSTALL.md">完整 Ubuntu 指南</a>。</p>
         </div>
@@ -362,6 +455,7 @@ sudo -v
         <ul class="plain">
           <li>出口只有直连和 Shadowsocks-2022 两种，均只支持 IPv4 TCP；UDP（含 QUIC）和 IPv6 被阻断。</li>
           <li>Chrome 和 Electron 以 <code>--no-sandbox</code> 运行。一个工作区供一人使用，不是多租户隔离。</li>
+          <li>GPT 凭证、Anthropic API 密钥和网络档案中的代理密钥以未加密文件保存在本地，同一桌面用户的其他应用可能读取。</li>
           <li>主机睡眠或关机时任务不会继续。</li>
           <li>Claude Desktop 密钥环在主机完全重启后的持久化尚未解决。</li>
           <li>Mac 和 Windows 尚未完成真机验证；完整安装尚未在第二台干净主机上复现。</li>
@@ -397,7 +491,7 @@ sudo -v
     <div class="tone-accordion faq-list">
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">为什么不直接用 Docker 容器或开发容器？</summary>
-        <div class="tone-accordion-panel"><p>对命令行智能体来说那样就够了。Agent Harbor 面向还需要真实浏览器和图形应用的场景：登录、邮箱验证、OAuth 跳转、Claude Desktop 这样的桌面应用。它提供可从浏览器标签页访问的完整桌面、专用 Chrome，以及断开即阻断、不回退到主机网络的出口防火墙。</p></div>
+        <div class="tone-accordion-panel"><p>对命令行智能体来说那样就够了。Agent Harbor 面向还需要真实浏览器和图形应用的场景：登录、邮箱验证、OAuth 跳转、Claude Desktop 这样的桌面应用。它提供可从浏览器标签页访问的完整桌面、专用 Chrome，以及可选的代理模式，代理失效时不会回退直连。</p></div>
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">为什么是完整桌面而不是无头浏览器？</summary>
@@ -405,7 +499,7 @@ sudo -v
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">这是安全沙箱吗？</summary>
-        <div class="tone-accordion-panel"><p>不能用来跑恶意代码。它把你的账号、文件和网络路径与智能体的分开，降低权限并阻断直连出口。但 Chrome 和 Electron 目前没有自己的进程沙箱，Ubuntu 上用的是容器而不是虚拟机。见<a href="#limits">已知限制</a>。</p></div>
+        <div class="tone-accordion-panel"><p>不能用来跑恶意代码。桌面的文件和登录状态与主机分开。直连模式阻断私有网络访问，只有代理模式才阻断直接访问公网。但 Chrome 和 Electron 目前没有自己的进程沙箱，Ubuntu 上用的是容器而不是虚拟机。见<a href="#limits">已知限制</a>。</p></div>
       </details>
       <details class="tone-accordion-item" id="faq-session">
         <summary class="tone-accordion-trigger tone-focus">关闭标签页、停机和关机有什么区别？</summary>
@@ -430,6 +524,10 @@ sudo -v
       <p class="sub">中文文档为准，核心文档另有英文译本。</p>
     </div>
     <ul class="doclist">
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/DESKTOP-CONTROLS.md">控制中心</a> 应用、工具和网络配置</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ACCOUNTS.md">凭证管理</a> GPT 和 Claude 登录</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/INSTALL.md">命令行指南</a> 安装与检查工作空间</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/DEVTOOLS-GPU.md">开发工具与 GPU</a> 可选的 GPU 加速</li>
       <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/PRODUCT.md">产品定义</a> 面向谁、不做什么</li>
       <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ARCHITECTURE.md">架构规则</a> 每次改动必须满足的约束</li>
       <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ROADMAP.md">路线图</a> 接下来做什么、按什么顺序</li>

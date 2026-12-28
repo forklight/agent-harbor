@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Agent Harbor — An isolated, persistent desktop for AI agents on your own machine</title>
-  <meta name="description" content="Agent Harbor runs a persistent Linux desktop on your Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts, and you step in for logins and 2FA. Optional fail-closed proxy egress. MIT, experimental.">
-  <meta property="og:title" content="Agent Harbor">
-  <meta property="og:description" content="An isolated, persistent desktop for AI agents on your own machine, in your browser. Fail-closed egress. MIT.">
+  <title>Agent Harbor — An AI workspace you control</title>
+  <meta name="description" content="Run a persistent Linux desktop in your browser on your own machine. Manage AI apps, Chrome profiles, developer tools and network access. Open source, MIT.">
+  <meta property="og:title" content="Agent Harbor — An AI workspace you control">
+  <meta property="og:description" content="Run a persistent Linux desktop in your browser on your own machine. Manage AI apps, Chrome profiles, developer tools and network access. Open source, MIT.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://harbor.stillmatrix.dev/assets/demo-poster.jpg">
   <meta name="msvalidate.01" content="E4CAEF6B0602C34BAA12646B208C9729">
@@ -50,8 +50,8 @@
 <section class="hero">
   <div class="wrap">
     <p class="eyebrow"><i aria-hidden="true"></i>Open source · MIT · Experimental</p>
-    <h1>An isolated desktop for your <em>AI agents</em></h1>
-    <p class="lead">A persistent Linux desktop on your own Mac or Windows machine, opened in a browser tab. Agents get their own Chrome, files and accounts, away from yours, and you step in for logins and 2FA.</p>
+    <h1>An AI workspace<br><em>you control.</em></h1>
+    <p class="lead">Open a Linux desktop in your browser, running on your own machine. Give agents their own apps, files and browser sessions. Close the tab and come back to the same running desktop.</p>
     <p class="actions">
       <a class="tone-btn tone-focus" data-variant="primary" data-size="lg" href="#install">Get started</a>
       <a class="tone-btn tone-focus" data-variant="secondary" data-size="lg" href="#agent">Let an agent install it</a>
@@ -62,14 +62,65 @@
         <div class="browser-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url">https://localhost:3001</span></div>
         <video class="demo" data-demo src="assets/demo.mp4" poster="assets/demo-poster.jpg" width="1600" height="1000" muted loop playsinline preload="metadata" aria-label="Real 21-second recording: Chrome in the workspace, Claude Desktop answering a prompt, the desktop viewer closed and reopened to the same conversation, and a direct connection that times out"></video>
       </div>
-      <figcaption>Real recording of a local workspace with a test account and synthetic data. Captions added in editing; waits trimmed.</figcaption>
+      <figcaption>Real recording of a local workspace with a test account and synthetic data. Captions added in editing; waits trimmed. <a href="#control-center">Explore the new control center ↓</a></figcaption>
     </figure>
   </div>
 </section>
 
 <section id="scenes">
   <div class="wrap">
-    <article class="scene" id="persist">
+    <article class="scene" id="control-center">
+      <div class="scene-copy">
+        <h2 class="big">One place to manage your workspace.</h2>
+        <p class="sub">Open <b>0: Harbor</b> from the desktop bar. Install Chrome before adding an account, check for Claude Desktop updates or open a terminal in your project folder.</p>
+        <p class="sub">The full preview shows Linux amd64 Webtop. Apple Silicon uses in-app sign-in instead of the Credentials page.</p>
+        <a class="more tone-focus" href="https://github.com/forklight/agent-harbor/blob/main/docs/DESKTOP-CONTROLS.md">Control center guide (Chinese) →</a>
+      </div>
+      <div class="panel">
+        <div class="mock preview">
+          <div class="mock-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b>0: Harbor</b><span class="sample">Interactive preview</span></div>
+          <div class="preview-tabs" role="tablist" aria-label="Control center preview" hidden>
+            <button type="button" class="tone-focus" role="tab" id="tour-0" aria-controls="tour-0-panel" aria-selected="true">Overview</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-1" aria-controls="tour-1-panel" aria-selected="false">Applications</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-2" aria-controls="tour-2-panel" aria-selected="false">Credentials</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-3" aria-controls="tour-3-panel" aria-selected="false">Networks</button>
+            <button type="button" class="tone-focus" role="tab" id="tour-4" aria-controls="tour-4-panel" aria-selected="false">System</button>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-0-panel" aria-labelledby="tour-0" tabindex="0">
+            <h3>Overview</h3>
+              <div class="rowline"><span>Applications</span><strong>Chrome · Claude</strong></div>
+              <div class="rowline"><span>Browser profiles</span><strong>3</strong></div>
+              <div class="rowline"><span>Network</span><strong>Direct</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-1-panel" aria-labelledby="tour-1" tabindex="0">
+            <h3>Applications</h3>
+              <div class="rowline"><span>Chrome</span><strong>Running</strong></div>
+              <div class="rowline"><span>Claude Desktop</span><strong>Update available</strong></div>
+              <div class="rowline"><span>Toolchain</span><strong>Python · Node.js · uv</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-2-panel" aria-labelledby="tour-2" tabindex="0">
+            <h3>Credentials</h3>
+              <div class="rowline"><span>GPT</span><strong>Pinned · Dev</strong></div>
+              <div class="rowline"><span>Codex OAuth</span><strong>Optional adapter</strong></div>
+              <div class="rowline"><span>Claude Desktop</span><strong>Official only</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-3-panel" aria-labelledby="tour-3" tabindex="0">
+            <h3>Networks</h3>
+              <div class="rowline"><span>Active</span><strong>Direct</strong></div>
+              <div class="rowline"><span>Preferred</span><strong>Shadowsocks-2022</strong></div>
+              <div class="rowline"><span>Apply change</span><strong>Admin stop required</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="tour-4-panel" aria-labelledby="tour-4" tabindex="0">
+            <h3>System</h3>
+              <div class="rowline"><span>Terminal</span><strong>/config/projects</strong></div>
+              <div class="rowline"><span>14:08</span><strong>Installed Chrome</strong></div>
+              <div class="rowline"><span>14:12</span><strong>Checked for updates</strong></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="scene flip" id="persist">
       <div class="scene-copy">
         <h2 class="big">Close the tab. Work keeps going.</h2>
         <p class="sub">Disconnecting only stops the video stream. Agents, terminals and downloads keep running while the host stays awake.</p>
@@ -96,20 +147,85 @@
       </div>
     </article>
 
-    <article class="scene flip" id="network">
+    <article class="scene" id="chrome">
       <div class="scene-copy">
-        <h2 class="big">Your network stays yours.</h2>
-        <p class="sub">By default the desktop uses your own internet connection, but it cannot reach your LAN, the host or other private addresses. Need a fixed exit IP or region? Route everything through your own Shadowsocks-2022 server instead. If that proxy fails, traffic stops; it never falls back to your own connection.</p>
+        <h2 class="big">Same site. Different sign-ins.</h2>
+        <p class="sub">In <b>Applications → Browser profiles</b>, create a Chrome profile for each project. Open the same site in two profiles without signing out of either one. Your personal browser stays untouched.</p>
         <ul class="points">
-          <li>Three containers share one firewall namespace</li>
-          <li>UDP, IPv6 and direct DNS are denied in both modes</li>
-          <li>The desktop listens only on 127.0.0.1</li>
+          <li>Each profile keeps its own cookies and sign-ins</li>
+          <li>You complete email verification and 2FA yourself</li>
+          <li>Profiles share downloads, a desktop user and one network exit</li>
         </ul>
+      </div>
+      <div class="panel">
+        <div class="mock preview">
+          <div class="mock-bar"><b>Browser profiles</b><span class="sample">Example · amd64</span></div>
+          <div class="preview-tabs" role="tablist" aria-label="Example Chrome profiles" hidden>
+            <button type="button" class="tone-focus" role="tab" id="profile-0" aria-controls="profile-0-panel" aria-selected="true">Personal</button>
+            <button type="button" class="tone-focus" role="tab" id="profile-1" aria-controls="profile-1-panel" aria-selected="false">Dev</button>
+            <button type="button" class="tone-focus" role="tab" id="profile-2" aria-controls="profile-2-panel" aria-selected="false">Research</button>
+          </div>
+          <div class="preview-body" role="tabpanel" id="profile-0-panel" aria-labelledby="profile-0" tabindex="0">
+            <h3>Personal</h3>
+              <div class="rowline"><span>Site</span><strong>app.example.com</strong></div>
+              <div class="rowline"><span>Signed in as</span><strong>alex@example.com</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="profile-1-panel" aria-labelledby="profile-1" tabindex="0">
+            <h3>Dev</h3>
+              <div class="rowline"><span>Site</span><strong>app.example.com</strong></div>
+              <div class="rowline"><span>Signed in as</span><strong>dev@example.com</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="profile-2-panel" aria-labelledby="profile-2" tabindex="0">
+            <h3>Research</h3>
+              <div class="rowline"><span>Site</span><strong>app.example.com</strong></div>
+              <div class="rowline"><span>Signed in as</span><strong>lab@example.com</strong></div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="scene flip" id="credentials">
+      <div class="scene-copy">
+        <h2 class="big">Choose how each app signs in.</h2>
+        <p class="sub">On Linux amd64 Webtop, pin a GPT credential or rotate equivalent credentials for new sessions. Codex OAuth needs an optional adapter. Claude Desktop keeps its official sign-in, separate from API keys you add for other clients.</p>
+        <a class="more tone-focus" href="https://github.com/forklight/agent-harbor/blob/main/docs/ACCOUNTS.md">Credential storage and access (Chinese) →</a>
+      </div>
+      <div class="panel">
+        <div class="mock preview">
+          <div class="mock-bar"><b>Credentials</b><span class="sample">Example</span></div>
+          <div class="preview-body">
+            <h3>GPT</h3>
+              <div class="rowline"><span>Dev · API key</span><strong>Pinned</strong></div>
+              <div class="rowline"><span>Test · API key</span><strong>Available</strong></div>
+            <h3>Claude Desktop</h3>
+              <div class="rowline"><span>Connection settings</span><strong>Official only</strong></div>
+          </div>
+        </div>
+        <p class="mock-note">Changing a Chrome profile does not change app credentials.</p>
+      </div>
+    </article>
+
+    <article class="scene" id="network">
+      <div class="scene-copy">
+        <h2 class="big">Choose how your workspace connects.</h2>
+        <p class="sub">All apps and profiles share one connection. Save a preferred network without changing the active one. On managed Linux amd64 hosts, switching requires an administrator to stop the workspace and confirm the change. This interrupts running tasks.</p>
         <a class="more tone-focus" href="#rules">See every rule →</a>
       </div>
       <div class="panel">
         <div class="mock">
-          <div class="mock-body">
+          <div class="preview-tabs" role="tablist" aria-label="Network mode examples" hidden>
+            <button type="button" class="tone-focus" role="tab" id="mode-0" aria-controls="mode-0-panel" aria-selected="true">Direct · default</button>
+            <button type="button" class="tone-focus" role="tab" id="mode-1" aria-controls="mode-1-panel" aria-selected="false">Shadowsocks-2022</button>
+          </div>
+          <div class="preview-body" role="tabpanel" id="mode-0-panel" aria-labelledby="mode-0" tabindex="0">
+            <h3>Direct · default</h3>
+              <div class="rowline"><span>Public IPv4 TCP</span><strong>Allowed</strong></div>
+              <div class="rowline"><span>Host and private networks</span><strong>Blocked</strong></div>
+              <div class="rowline"><span>DNS</span><strong>Configured resolver only</strong></div>
+          </div>
+          <div class="preview-body" role="tabpanel" id="mode-1-panel" aria-labelledby="mode-1" tabindex="0">
+            <h3>Shadowsocks-2022</h3>
+            <p>Use your own proxy. DNS travels through the tunnel. If the proxy fails, traffic stops instead of switching to direct.</p>
             <div class="route" aria-hidden="true">
               <div class="node">Apps<small>Chrome, Claude</small></div>
               <div class="node">Firewall<small>shared namespace</small></div>
@@ -123,31 +239,7 @@
             </div>
           </div>
         </div>
-        <p class="mock-note">Illustration of the optional proxy mode. On a real deployment, <code>./harbor doctor --runtime</code> checks the rules for the mode you chose.</p>
-      </div>
-    </article>
-
-    <article class="scene" id="chrome">
-      <div class="scene-copy">
-        <h2 class="big">Its own Chrome.</h2>
-        <p class="sub">Sign in, verify email and finish OAuth redirects inside the workspace. Your host browser profile never comes along.</p>
-        <ul class="points">
-          <li>Pinned Chrome version, installable offline</li>
-          <li>No host cookies, passwords or extensions</li>
-          <li>You type the codes; agents never read your inbox</li>
-        </ul>
-      </div>
-      <div class="panel" aria-hidden="true">
-        <div class="mock">
-          <div class="mock-bar"><span class="dots"><i></i><i></i><i></i></span><span class="url">accounts.example.com</span></div>
-          <div class="signin">
-            <span class="avatar"></span>
-            <h4>Sign in</h4>
-            <span class="field">you@example.com</span>
-            <span class="fake-btn">Next</span>
-          </div>
-        </div>
-        <div class="badges"><span>Separate profile</span><span>Pinned version</span><span>No LAN access</span></div>
+        <p class="mock-note">Simulation only. Check a real deployment with <code>./harbor doctor --runtime</code>.</p>
       </div>
     </article>
 
@@ -219,16 +311,17 @@
         </div></div>
       </article>
       <article class="cell">
-        <div class="cell-head"><h3>Agent-readable CLI</h3><p>Every command has JSON output, stable error codes and recovery hints.</p></div>
-        <div class="cell-art" aria-hidden="true"><div class="mock mini-term"><span class="k">$ ./harbor status --json</span>
-{"command": "status", "ok": true,
- "services": { … }}</div></div>
+        <div class="cell-head"><h3>Shared developer tools</h3><p>Install Python, Node.js and uv on amd64 Webtop. Link a supported local Codex build.</p></div>
+        <div class="cell-art" aria-hidden="true"><div class="mock">
+          <div class="rowline"><span>Python · Node.js · uv</span><small>Install</small></div>
+          <div class="rowline"><span>Codex</span><small>Link</small></div>
+        </div></div>
       </article>
       <article class="cell">
-        <div class="cell-head"><h3>Optional GPU</h3><p>NVIDIA passthrough through CDI, with a CUDA compute check.</p></div>
+        <div class="cell-head"><h3>Claude Desktop updates</h3><p>On amd64 PRoot, check for updates and resume downloads. Save your work before quitting to install.</p></div>
         <div class="cell-art" aria-hidden="true"><div class="mock">
-          <div class="rowline"><span>GPU</span><small>CDI passthrough</small></div>
-          <div class="rowline"><span>CUDA check</span><small><span class="ok-dot"></span>passed</small></div>
+          <div class="rowline"><span>Claude Desktop</span><small>Downloading</small></div>
+          <div class="rowline"><span>68%</span><small>Pause download</small></div>
         </div></div>
       </article>
     </div>
@@ -312,7 +405,7 @@ sudo -v
             </li>
             <li>Once the desktop has initialized, run <code>./harbor doctor --local</code>, then <code>./harbor app install-chrome</code>.</li>
             <li>The desktop listens only on <code>127.0.0.1:3001</code>. Reach it through an SSH tunnel (<code>ssh -N -L 127.0.0.1:3001:127.0.0.1:3001 you@host</code>, then <code>https://localhost:3001/</code>) or a private Tailscale Serve route. Never publish the port or use Funnel.</li>
-            <li>Open Chrome from the Harbor sidebar and sign in yourself.</li>
+            <li>Open Chrome from <b>0: Harbor → Applications</b> or the Harbor sidebar, then sign in yourself.</li>
           </ol>
           <p class="note">Registries unreachable? There is an offline image install. <a href="https://github.com/forklight/agent-harbor/blob/main/docs/INSTALL.md">Full Ubuntu guide</a> (Chinese).</p>
         </div>
@@ -363,6 +456,7 @@ sudo -v
         <ul class="plain">
           <li>Egress is direct or Shadowsocks-2022, IPv4 TCP only; UDP (including QUIC) and IPv6 are blocked.</li>
           <li>Chrome and Electron run with <code>--no-sandbox</code>. One workspace is for one person, not multi-tenant isolation.</li>
+          <li>GPT credentials, Anthropic API keys and saved proxy secrets are stored in unencrypted local files. Apps running as the same desktop user may read them.</li>
           <li>Tasks do not continue while the host sleeps or is shut down.</li>
           <li>Claude Desktop keyring persistence across full host reboots is not solved yet.</li>
           <li>Mac and Windows have not completed hardware validation; the full install has not been replayed on a second clean host.</li>
@@ -399,7 +493,7 @@ sudo -v
     <div class="tone-accordion faq-list">
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">Why not just a Docker container or dev container?</summary>
-        <div class="tone-accordion-panel"><p>That works well for CLI agents. Agent Harbor is for when the agent also needs a real browser and GUI apps: signing in, email verification, OAuth redirects, desktop apps like Claude Desktop. It adds a full desktop you reach from a browser tab, a dedicated Chrome, and an egress firewall that blocks instead of falling back to your host connection.</p></div>
+        <div class="tone-accordion-panel"><p>That works well for CLI agents. Agent Harbor is for when the agent also needs a real browser and GUI apps: signing in, email verification, OAuth redirects, desktop apps like Claude Desktop. It adds a full desktop you reach from a browser tab, a dedicated Chrome, and an optional proxy mode that blocks traffic if the proxy fails.</p></div>
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">Why a full desktop instead of a headless browser?</summary>
@@ -407,7 +501,7 @@ sudo -v
       </details>
       <details class="tone-accordion-item">
         <summary class="tone-accordion-trigger tone-focus">Is this a security sandbox?</summary>
-        <div class="tone-accordion-panel"><p>Not for hostile code. It separates your accounts, files and network path from the agent's, drops privileges and blocks direct egress. But Chrome and Electron currently run without their own process sandbox, and on Ubuntu it is containers rather than a VM. See <a href="#limits">known limits</a>.</p></div>
+        <div class="tone-accordion-panel"><p>Not for hostile code. The desktop keeps separate files and sign-ins. Direct mode blocks private networks. Only proxy mode blocks direct internet access. But Chrome and Electron currently run without their own process sandbox, and on Ubuntu it is containers rather than a VM. See <a href="#limits">known limits</a>.</p></div>
       </details>
       <details class="tone-accordion-item" id="faq-session">
         <summary class="tone-accordion-trigger tone-focus">What is the difference between closing the tab, stopping and shutting down?</summary>
@@ -432,6 +526,10 @@ sudo -v
       <p class="sub">Core docs are in English. Guides marked (Chinese) are not translated yet.</p>
     </div>
     <ul class="doclist">
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/DESKTOP-CONTROLS.md">Control center</a> Apps, tools and networks (Chinese)</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ACCOUNTS.md">Credentials</a> GPT and Claude sign-in (Chinese)</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/INSTALL.md">CLI guide</a> Install and check a workspace (Chinese)</li>
+      <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/DEVTOOLS-GPU.md">Developer tools and GPU</a> Optional acceleration (Chinese)</li>
       <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/PRODUCT.en.md">Product definition</a> Who it is for and what it does not do</li>
       <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ARCHITECTURE.en.md">Architecture rules</a> Constraints every change must meet</li>
       <li><a href="https://github.com/forklight/agent-harbor/blob/main/docs/ROADMAP.en.md">Roadmap</a> What comes next and in what order</li>

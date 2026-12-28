@@ -81,6 +81,7 @@ function visitorOS() {
 }
 
 document.querySelectorAll('.quickstart-tabs').forEach((list) => setupTabs(list, visitorOS()));
+document.querySelectorAll('.preview-tabs').forEach((list) => setupTabs(list));
 
 const clocks = [...document.querySelectorAll('[data-elapsed]')];
 function pad(value) {
